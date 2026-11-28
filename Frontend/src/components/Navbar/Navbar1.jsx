@@ -1,531 +1,357 @@
-import { HamburgerIcon } from "@chakra-ui/icons";
+import { forwardRef } from "react";
 import {
+  Badge,
   Box,
   Button,
   Divider,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerContent,
+  DrawerHeader,
+  DrawerOverlay,
   Flex,
-  Image,
-  Img,
-  Input,
+  Grid,
+  Icon,
+  IconButton,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
   Popover,
+  PopoverArrow,
   PopoverBody,
   PopoverContent,
-  PopoverHeader,
   PopoverTrigger,
-  SimpleGrid,
+  Stack,
   Text,
+  Tooltip,
+  useDisclosure,
+  useToast,
 } from "@chakra-ui/react";
-import { BiBell, BiCurrentLocation, BiMessage } from "react-icons/bi";
-import { HiOutlineBuildingStorefront } from "react-icons/hi2";
-import { HiOutlineUserGroup } from "react-icons/hi2";
-import { PiBasketLight } from "react-icons/pi";
-import { Link, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
-import Signup from "../../pages/Signup";
-import Login from "../../pages/Login";
+import { ChevronDownIcon, HamburgerIcon } from "@chakra-ui/icons";
+import {
+  PiBasketLight,
+  PiCalendarStarLight,
+  PiDropLight,
+  PiHouseLight,
+  PiImagesLight,
+  PiPaintBrushBroadLight,
+  PiSignOutLight,
+  PiSparkleLight,
+  PiStorefrontLight,
+  PiUserCircleLight,
+  PiUsersThreeLight,
+} from "react-icons/pi";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import SearchInput from "./SearchInput";
+import Logo from "./Logo";
+import { logoutUser } from "../../Redux/Login/actions";
+import { useAuthModal } from "../Auth/authModalContext";
+import { CATEGORIES } from "../../Utils/categories";
+import { categoryLink } from "../../Utils/format";
+
+const greeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning ☀️";
+  if (hour < 18) return "Good afternoon 🌸";
+  return "Good evening 🌙";
+};
+
+const services = [
+  { icon: PiPaintBrushBroadLight, title: "Makeup Services", text: "One-on-one makeup application or beauty lesson" },
+  { icon: PiDropLight, title: "Skincare Services", text: "Hydrating and exfoliating facial treatments" },
+  { icon: PiSparkleLight, title: "Waxing Services", text: "Expert grooming for brows, upper lip, or chin" },
+  { icon: PiCalendarStarLight, title: "Events", text: "Learn about brands and try new products in store" },
+];
+
+const community = [
+  { icon: PiHouseLight, title: "Community Home", text: "Ask questions, join challenges, and get recommendations" },
+  { icon: PiUsersThreeLight, title: "Groups", text: "Discover topics tailored to your beauty interests" },
+  { icon: PiImagesLight, title: "Gallery", text: "Share photos and get inspired by fellow beauty lovers" },
+];
+
+// forwardRef: PopoverTrigger needs a ref on its child to position the popover
+const NavTrigger = forwardRef(({ icon, title, subtitle, ...props }, ref) => (
+  <Button ref={ref} variant="ghost" h="auto" py={2} px={3} borderRadius="lg" fontWeight={500} {...props}>
+    <Flex align="center" gap={2.5} textAlign="left">
+      <Icon as={icon} boxSize={7} />
+      <Box lineHeight="short">
+        <Text fontSize="sm" fontWeight={600}>
+          {title}
+        </Text>
+        {subtitle && (
+          <Text fontSize="xs" color="gray.500" fontWeight={400}>
+            {subtitle}
+          </Text>
+        )}
+      </Box>
+    </Flex>
+  </Button>
+));
+NavTrigger.displayName = "NavTrigger";
+
+const InfoList = ({ items }) => (
+  <Stack spacing={1}>
+    {items.map((item) => (
+      <Flex key={item.title} gap={3} align="center" p={2} borderRadius="md" _hover={{ bg: "gray.50" }}>
+        <Flex boxSize={10} flexShrink={0} align="center" justify="center" borderRadius="full" bg="brand.50" color="brand.600">
+          <Icon as={item.icon} boxSize={5} />
+        </Flex>
+        <Box>
+          <Text fontSize="sm" fontWeight={600}>
+            {item.title}
+          </Text>
+          <Text fontSize="xs" color="gray.500">
+            {item.text}
+          </Text>
+        </Box>
+      </Flex>
+    ))}
+  </Stack>
+);
+
 const Navbar1 = () => {
-  const { isLogin } = useSelector((state) => state.loginState);
-  const handleNavigation = useNavigate();
+  const { isLogin, username } = useSelector((state) => state.loginState);
+  const cartCount = useSelector((state) =>
+    state.cartData.items.reduce((sum, item) => sum + item.quantity, 0)
+  );
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { openLogin, openSignup } = useAuthModal();
+  const drawer = useDisclosure();
 
-  const data = JSON.parse(localStorage.getItem("user"));
-
+  // Logs out without a full page reload, and only clears our own key (not all of localStorage)
   const handleLogout = () => {
-    localStorage.clear();
-    window.location.reload();
+    dispatch(logoutUser());
+    drawer.onClose();
+    toast({ title: "You've been signed out", status: "info" });
+    navigate("/");
   };
 
-  const handleClick = (elem) => {
-    const category = elem;
-    handleNavigation(`/products`);
-    handleNavigation(
-      `/products?category=${category.replace(" & ", "%20%26%20")}`
-    );
-    onclose();
-  };
-
-  const TextCreate = ({ text, fontWeight, category }) => {
-    return (
-      <Text
-        _hover={{ textDecoration: "underline" }}
-        fontWeight={fontWeight}
-        fontSize={"14px"}
-        onClick={() => handleClick(category)}
-        cursor={"pointer"}
-      >
-        {text}
-      </Text>
-    );
+  const openAuth = (open) => () => {
+    drawer.onClose();
+    open();
   };
 
   return (
-    <Box>
-      <SimpleGrid
-        gridTemplateColumns={[
-          ".8fr 1fr .7fr",
-          ".8fr 1fr .7fr",
-          "1fr 2fr 1fr",
-          "1fr 1fr 2fr .5fr",
+    <Box bg="white" borderBottom="1px solid" borderColor="gray.100">
+      <Grid
+        maxW="1400px"
+        mx="auto"
+        px={[3, 4, 6, 8]}
+        py={[2.5, 3, 3, 4]}
+        gap={[2, 3, 3, 8]}
+        alignItems="center"
+        templateColumns={["1fr auto", "1fr auto", "1fr auto", "auto minmax(0, 1fr) auto"]}
+        templateAreas={[
+          `"logo actions" "search search"`,
+          `"logo actions" "search search"`,
+          `"logo actions" "search search"`,
+          `"logo search actions"`,
         ]}
-        p={["0", "0px", "20px", "30px"]}
-        pt={["10px", "10px", "20px", "30px"]}
-        pb={["10px", "10px", "20px", "30px"]}
-        alignItems={"center"}
-        justifyContent={"center"}
-        m={"auto"}
-        gap={["5px", "5px", "40px", "20px"]}
       >
-        <Link to={"/"}>
-          <Text
-            fontWeight={600}
-            fontSize={["14px", "20px", "24px", "24px"]}
-            textAlign={["center", "center", "right", "right"]}
-          >
-            S E P H O R A
-          </Text>
-        </Link>
-        <Box>
+        <Flex gridArea="logo" align="center" gap={1}>
+          <IconButton
+            display={["inline-flex", "inline-flex", "inline-flex", "none"]}
+            aria-label="Open menu"
+            icon={<HamburgerIcon boxSize={5} />}
+            variant="ghost"
+            onClick={drawer.onOpen}
+          />
+          <Logo />
+        </Flex>
+
+        <Box gridArea="search" maxW={["100%", "100%", "100%", "560px"]} w="100%" justifySelf="center">
           <SearchInput />
         </Box>
-        <Flex
-          gap={"40px"}
-          alignItems={"center"}
-          display={["none", "none", "none", "flex"]}
-        >
-          <Popover trigger="hover">
-            <PopoverTrigger>
-              <Button
-                bgColor={"white"}
-                borderRadius={"none"}
-                _hover={{ bgColor: "white", borderBottom: "2px solid #333" }}
-              >
-                <Flex fontSize={"3xl"} alignItems={"center"} gap={"10px"}>
-                  <HiOutlineBuildingStorefront />{" "}
-                  <Text fontSize={"14px"}>
-                    Stores & Services{" "}
-                    <Text fontSize={"10px"}>Choose Your Store</Text>
-                  </Text>
-                </Flex>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent>
-              <PopoverHeader textAlign={"center"} p={"18px"}>
-                <Button bgColor={"black"} color={"white"} borderRadius={"20px"}>
-                  Choose Your Store
-                </Button>
-              </PopoverHeader>
-              <PopoverBody>
-                <Flex
-                  alignItems={"center"}
-                  gap={"7px"}
-                  cursor={"pointer"}
-                  pt={"12px"}
-                  pb={"12px"}
-                >
-                  <BiCurrentLocation />
-                  <Text
-                    fontSize={"14px"}
-                    fontWeight={600}
-                    _hover={{ textDecoration: "underline" }}
-                  >
-                    Find a Sephora
-                  </Text>
-                </Flex>
-                <Divider />
-                <SimpleGrid spacing={"17px"} pt={"12px"} pb={"12px"}>
-                  <Flex alignItems={"center"} gap={"10px"}>
-                    <Box>
-                      <Img src="https://www.sephora.com/contentimages/happening/flyoutmenu_makeup.svg" />
-                    </Box>
-                    <Text>
-                      Makeup Services
-                      <Text fontSize={"10px"} color={"grey"}>
-                        One-on-one makeup application or beauty lesson
-                      </Text>
-                    </Text>
-                  </Flex>
 
-                  <Flex alignItems={"center"} gap={"10px"}>
-                    <Box>
-                      <Img src="https://www.sephora.com/contentimages/happening/flyoutmenu_skincare.svg" />
-                    </Box>
-                    <Text>
-                      Skincare Services
-                      <Text fontSize={"10px"} color={"grey"}>
-                        Hydrating and exfoliating Perk treatments by Hydrafacial
-                      </Text>
-                    </Text>
-                  </Flex>
-
-                  <Flex alignItems={"center"} gap={"10px"}>
-                    <Box>
-                      <Img src="https://www.sephora.com/contentimages/happening/flyoutmenu_waxing.svg" />
-                    </Box>
-                    <Text>
-                      Waxing Services
-                      <Text fontSize={"10px"} color={"grey"}>
-                        Expert grooming for brows, upper lip, or chin
-                      </Text>
-                    </Text>
-                  </Flex>
-
-                  <Flex alignItems={"center"} gap={"10px"}>
-                    <Box>
-                      <Img
-                        src="https://www.sephora.com/contentimages/happening/flyoutmenu_events.svg"
-                        w={"65px"}
-                      />
-                    </Box>
-                    <Text>
-                      Events
-                      <Text fontSize={"10px"} color={"grey"}>
-                        Learn about brands, try new products, and more at out
-                        in-store events
-                      </Text>
-                    </Text>
-                  </Flex>
-                </SimpleGrid>
-                <Flex
-                  color={"blue"}
-                  cursor={"pointer"}
-                  pt={"15px"}
-                  pb={"15px"}
-                  fontSize={"14px"}
-                  gap={"12px"}
-                >
-                  <Text _hover={{ textDecoration: "underline" }}>
-                    My Reservation
-                  </Text>
-                  <Text>|</Text>
-                  <Text _hover={{ textDecoration: "underline" }}>
-                    Beauty Service FAQs
-                  </Text>
-                </Flex>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
-
-          <Popover trigger="hover">
-            {isLogin || data?.isAuth ? (
-              <Flex fontSize={"3xl"} alignItems={"center"} gap={"10px"}>
-                <HiOutlineUserGroup />
-                <Text fontSize={"14px"}>Hi, {data?.data}</Text>
-              </Flex>
-            ) : (
+        <Flex gridArea="actions" align="center" justify="flex-end" gap={1}>
+          <Flex display={["none", "none", "none", "flex"]} align="center" gap={1}>
+            <Popover trigger="hover" placement="bottom-end" openDelay={100}>
               <PopoverTrigger>
-                <Button
-                  bgColor={"white"}
-                  borderRadius={"none"}
-                  _hover={{ bgColor: "white", borderBottom: "2px solid #333" }}
-                >
-                  <Flex fontSize={"3xl"} alignItems={"center"} gap={"10px"}>
-                    <HiOutlineUserGroup />
-                    <Text fontSize={"14px"}>Community</Text>
-                  </Flex>
-                </Button>
+                <NavTrigger icon={PiStorefrontLight} title="Stores & Services" subtitle="Choose your store" />
               </PopoverTrigger>
-            )}
-            <PopoverContent>
-              <PopoverHeader>
-                <Flex alignItems={"center"} gap={"12px"}>
-                  <Box>
-                    <Image
-                      src="https://www.sephora.com/img/ufe/icons/me-active.svg"
-                      w={"50px"}
-                    />
-                  </Box>
-                  <Text fontWeight={700} fontSize={"14px"} mr={"20px"}>
-                    Community Profile{" "}
-                    <Text fontSize={"10px"} fontWeight={400} color={"grey"}>
-                      Sign in to see your profile
-                    </Text>
-                  </Text>
-                  <BiBell size={"25px"} />
-                  <BiMessage size={"25px"} />
-                </Flex>
-              </PopoverHeader>
-              <PopoverBody>
-                <Flex
-                  justifyContent={"center"}
-                  gap={"12px"}
-                  pt={"8px"}
-                  pb={"14px"}
-                >
-                  <Box w={"50%"}>
-                    <Login />
-                  </Box>
-                  <Signup />
-                </Flex>
-                <Divider color={"grey"} />
+              <PopoverContent w="340px" borderRadius="xl" boxShadow="xl">
+                <PopoverArrow />
+                <PopoverBody p={4}>
+                  <InfoList items={services} />
+                </PopoverBody>
+              </PopoverContent>
+            </Popover>
 
-                <SimpleGrid spacing={"15px"}>
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box w={"80px"}>
-                      <Img
-                        src="https://www.sephora.com/contentimages/meganav/icons/community_home.jpg"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontSize={"16px"}>
-                      Community Home
-                      <Text color={"grey"} fontWeight={400} fontSize={"11px"}>
-                        Ask questions, join challanges, and get recommendations
-                        from people like you
-                      </Text>
-                    </Text>
-                  </Flex>
-                  <Divider color={"grey"} />
-
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box w={"50px"}>
-                      <Img
-                        src="https://www.sephora.com/contentimages/meganav/icons/community_groups.jpg"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontSize={"16px"}>
-                      Groups
-                      <Text color={"grey"} fontWeight={400} fontSize={"11px"}>
-                        Discover topics tailored to your beauty interests
-                      </Text>
-                    </Text>
-                  </Flex>
-                  <Divider color={"grey"} />
-
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box w={"70px"}>
-                      <Img
-                        src="https://www.sephora.com/contentimages/meganav/icons/community_gallery.jpg"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontSize={"16px"}>
-                      Gallery
-                      <Text color={"grey"} fontWeight={400} fontSize={"11px"}>
-                        Add your photos and video and get inspired by fellow
-                        beauty lovers
-                      </Text>
-                    </Text>
-                  </Flex>
-                  <Divider color={"grey"} />
-                </SimpleGrid>
-                <SimpleGrid spacing={"12px"}>
-                  <Text fontWeight={700} fontSize={"14px"}>
-                    Featured Groups
-                  </Text>
-                  <Text fontSize={"12px"} fontWeight={400}>
-                    Trending at Sephora
-                  </Text>
-                  <Text fontSize={"12px"} fontWeight={400}>
-                    Best Hair Ever
-                  </Text>
-                  <Text fontSize={"12px"} fontWeight={400}>
-                    Lip Lovers
-                  </Text>
-                </SimpleGrid>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
-
-          <Popover trigger="hover">
-            {isLogin || data?.isAuth ? (
-              <Button
-                onClick={handleLogout}
-                bgColor={"white"}
-                borderRadius={"none"}
-                _hover={{ bgColor: "white", borderBottom: "2px solid #333" }}
-              >
-                Logout
-              </Button>
-            ) : (
+            <Popover trigger="hover" placement="bottom-end" openDelay={100}>
               <PopoverTrigger>
-                <Button
-                  bgColor={"white"}
-                  borderRadius={"none"}
-                  _hover={{ bgColor: "white", borderBottom: "2px solid #333" }}
-                >
-                  {" "}
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box>
-                      <Image
-                        src="https://www.sephora.com/img/ufe/icons/me-active.svg"
-                        w={"30px"}
-                      />{" "}
-                    </Box>
-                    <Text fontSize={"14px"} fontWeight={600}>
-                      Sign In
-                      <Text fontSize={"10px"} fontWeight={400}>
-                        for FREE Shipping 🚚
-                      </Text>
-                    </Text>
-                  </Flex>
-                </Button>
+                <NavTrigger icon={PiUsersThreeLight} title="Community" />
               </PopoverTrigger>
-            )}
-            <PopoverContent>
-              <PopoverHeader>
-                <Flex alignItems={"center"} gap={"12px"}>
-                  <Box>
-                    <Image
-                      src="https://www.sephora.com/img/ufe/icons/me-active.svg"
-                      w={"50px"}
-                    />
-                  </Box>
-                  <Text fontWeight={700} fontSize={"14px"} mr={"20px"}>
-                    Good evening, Beautiful. 🌙{" "}
-                    <Text fontSize={"10px"} fontWeight={400} color={"grey"}>
-                      Sign in for{" "}
-                      <span style={{ fontWeight: "600" }}>
-                        Free standard shipping
-                      </span>{" "}
-                      on all the orders.
-                    </Text>
-                  </Text>
-                </Flex>
-              </PopoverHeader>
-              <PopoverBody>
-                <Flex
-                  justifyContent={"center"}
-                  gap={"12px"}
-                  pt={"8px"}
-                  pb={"14px"}
-                >
-                  <Box w={"50%"}>
-                    <Login />
-                  </Box>
+              <PopoverContent w="340px" borderRadius="xl" boxShadow="xl">
+                <PopoverArrow />
+                <PopoverBody p={4}>
+                  <InfoList items={community} />
+                </PopoverBody>
+              </PopoverContent>
+            </Popover>
 
-                  <Signup />
-                </Flex>
-                <Divider color={"grey"} />
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
-        </Flex>
-        <Flex
-          alignItems={"center"}
-          justifyContent={"right"}
-          pr={["5px", "5px", "10px", "10px"]}
-        >
-          <Popover trigger="hover">
-            <PopoverTrigger>
-              <Button
-                borderRadius={"none"}
-                bgColor={"white"}
-                _hover={{ bgColor: "white", borderBottom: "2px solid #333" }}
-              >
-                <Link to={"/cart"}>
-                  <Flex fontSize={"3xl"}>
-                    <PiBasketLight />
-                  </Flex>
-                </Link>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent>
-              <PopoverHeader fontWeight={700} fontSize={"14px"}>
-                Basket
-              </PopoverHeader>
-              <PopoverBody>
-                <SimpleGrid spacing={"15px"}>
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box w={"30px"}>
-                      <Img
-                        src="https://www.sephora.com/img/ufe/icons/rewards-bazaar.svg"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontWeight={400} fontSize={"12px"}>
-                      See samples, rewards, and promos in basket.
-                    </Text>
-                  </Flex>
-                  <Divider />
-
-                  <Flex gap={"10px"} alignItems={"center"}>
-                    <Box w={"30px"}>
-                      <Img
-                        src="https://www.sephora.com/contentimages/homepage/050124/2024-july-hair-story-site-home-page-RWD-hero-banner-air-dry-us-can-release-image-only-2000x2000.jpeg?imwidth=545"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontWeight={400} fontSize={"11px"}>
-                      Beauty Insiders enjoy{" "}
-                      <span style={{ fontWeight: "600" }}>
-                        FREE standard shipping
-                      </span>{" "}
-                      on all orders.
-                    </Text>
-                  </Flex>
-                  <Divider />
-
-                  <Flex gap={"10px"} alignItems={"start"}>
-                    <Box w={"30px"}>
-                      <Img
-                        src="https://www.sephora.com/img/ufe/icons/cc-outline.svg"
-                        w={"100%"}
-                      />
-                    </Box>
-                    <Text fontSize={"16px"}>
-                      The Sephora Credit Card Program
-                      <Text fontWeight={400} fontSize={"11px"}>
-                        Save 25% on this order when you open and use either
-                        Sephora Credit Card today
+            {isLogin ? (
+              <Menu placement="bottom-end">
+                <MenuButton as={Button} variant="ghost" h="auto" py={2} px={3} borderRadius="lg" rightIcon={<ChevronDownIcon />}>
+                  <Flex align="center" gap={2.5} textAlign="left">
+                    <Icon as={PiUserCircleLight} boxSize={7} />
+                    <Box lineHeight="short">
+                      <Text fontSize="sm" fontWeight={600} maxW="120px" noOfLines={1}>
+                        Hi, {username || "there"}
                       </Text>
-                    </Text>
+                      <Text fontSize="xs" color="gray.500" fontWeight={400}>
+                        Account
+                      </Text>
+                    </Box>
                   </Flex>
-                  <Divider />
-                  <Link to={"/cart"}>
-                    <Button
-                      bgColor={"white"}
-                      color={"black"}
-                      border={"1px solid black"}
-                      w={"2x1"}
-                      borderRadius={"20px"}
-                    >
-                      SEE DETAILS
-                    </Button>
-                  </Link>
-                </SimpleGrid>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
+                </MenuButton>
+                <MenuList borderRadius="xl" boxShadow="xl" fontSize="sm">
+                  <MenuItem as={RouterLink} to="/cart" icon={<PiBasketLight size={18} />}>
+                    My Basket
+                  </MenuItem>
+                  <MenuItem as={RouterLink} to="/products" icon={<PiSparkleLight size={18} />}>
+                    Shop All Products
+                  </MenuItem>
+                  <MenuDivider />
+                  <MenuItem icon={<PiSignOutLight size={18} />} onClick={handleLogout}>
+                    Sign Out
+                  </MenuItem>
+                </MenuList>
+              </Menu>
+            ) : (
+              <Popover trigger="hover" placement="bottom-end" openDelay={100}>
+                <PopoverTrigger>
+                  <NavTrigger icon={PiUserCircleLight} title="Sign In" subtitle="for FREE shipping 🚚" onClick={openLogin} />
+                </PopoverTrigger>
+                <PopoverContent w="320px" borderRadius="xl" boxShadow="xl">
+                  <PopoverArrow />
+                  <PopoverBody p={5}>
+                    <Text fontWeight={700}>{greeting()}</Text>
+                    <Text fontSize="sm" color="gray.600" mt={1} mb={4}>
+                      Sign in for <b>free standard shipping</b> on all orders.
+                    </Text>
+                    <Flex gap={2}>
+                      <Button variant="primary" flex="1" onClick={openLogin}>
+                        Sign In
+                      </Button>
+                      <Button variant="secondary" flex="1" onClick={openSignup}>
+                        Create Account
+                      </Button>
+                    </Flex>
+                  </PopoverBody>
+                </PopoverContent>
+              </Popover>
+            )}
+          </Flex>
 
-          <Popover>
-            <PopoverTrigger>
-              <HamburgerIcon
-                display={["block", "block", "block", "none"]}
-                cursor={"pointer"}
+          <Tooltip label="Basket" hasArrow openDelay={300}>
+            <Box position="relative">
+              <IconButton
+                as={RouterLink}
+                to="/cart"
+                aria-label={`Basket, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+                icon={<PiBasketLight size={28} />}
+                variant="ghost"
+                size="lg"
               />
-            </PopoverTrigger>
-            <PopoverContent>
-              <PopoverHeader
-                fontWeight={700}
-                fontSize={"14px"}
-                pt={"10px"}
-                pb={"10px"}
-              >
-                Categories
-              </PopoverHeader>
-              <PopoverBody>
-                <SimpleGrid spacing={"12px"}>
-                  <TextCreate text={"Makeup"} category={"Makeup"} />
-                  <TextCreate text={"Skincare"} category={"Skincare"} />
-                  <TextCreate text={"Hair"} category={"Hair"} />
-                  <TextCreate text={"Fragrance"} category={"Makeup"} />
-                  <TextCreate
-                    text={"Tools &Brushes"}
-                    category={"Tools&Brushes"}
-                  />
-                  <TextCreate text={"Bath & Body"} category={"Bath And Body"} />
-                  <TextCreate
-                    text={"Gifts & Gift Cards"}
-                    category={"Gift And Gift Card"}
-                  />
-                  <TextCreate text={"Sales & Offers"} category={"Hair"} />
-                </SimpleGrid>
-              </PopoverBody>
-            </PopoverContent>
-          </Popover>
+              {cartCount > 0 && (
+                <Badge
+                  position="absolute"
+                  top="2px"
+                  right="2px"
+                  minW="20px"
+                  h="20px"
+                  px={1}
+                  borderRadius="full"
+                  bg="brand.500"
+                  color="white"
+                  fontSize="11px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  pointerEvents="none"
+                >
+                  {cartCount > 99 ? "99+" : cartCount}
+                </Badge>
+              )}
+            </Box>
+          </Tooltip>
         </Flex>
-      </SimpleGrid>
+      </Grid>
+
+      {/* Mobile menu */}
+      <Drawer isOpen={drawer.isOpen} placement="left" onClose={drawer.onClose} size="xs">
+        <DrawerOverlay />
+        <DrawerContent>
+          <DrawerCloseButton />
+          <DrawerHeader borderBottomWidth="1px">
+            <Logo onClick={drawer.onClose} />
+          </DrawerHeader>
+          <DrawerBody py={5}>
+            <Box bg="gray.50" borderRadius="xl" p={4} mb={6}>
+              {isLogin ? (
+                <>
+                  <Text fontWeight={700}>Hi, {username || "there"} ✌🏽</Text>
+                  <Button mt={3} size="sm" variant="secondary" leftIcon={<PiSignOutLight />} onClick={handleLogout}>
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Text fontWeight={700}>{greeting()}</Text>
+                  <Text fontSize="sm" color="gray.600" mt={1}>
+                    Sign in for free standard shipping.
+                  </Text>
+                  <Flex gap={2} mt={3}>
+                    <Button size="sm" variant="primary" flex="1" onClick={openAuth(openLogin)}>
+                      Sign In
+                    </Button>
+                    <Button size="sm" variant="secondary" flex="1" onClick={openAuth(openSignup)}>
+                      Join
+                    </Button>
+                  </Flex>
+                </>
+              )}
+            </Box>
+
+            <Text fontSize="xs" fontWeight={700} color="gray.500" textTransform="uppercase" letterSpacing="wider" mb={2}>
+              Shop by Category
+            </Text>
+            <Stack spacing={0} divider={<Divider />}>
+              {[{ label: "All Products", value: "" }, ...CATEGORIES].map((cat) => (
+                <Box
+                  key={cat.label}
+                  as={RouterLink}
+                  to={cat.value ? categoryLink(cat.value) : "/products"}
+                  onClick={drawer.onClose}
+                  py={3}
+                  fontWeight={500}
+                  _hover={{ color: "brand.600" }}
+                >
+                  {cat.label}
+                </Box>
+              ))}
+            </Stack>
+
+            <Button
+              as={RouterLink}
+              to="/cart"
+              onClick={drawer.onClose}
+              variant="primary"
+              w="100%"
+              mt={6}
+              leftIcon={<PiBasketLight size={20} />}
+            >
+              View Basket{cartCount > 0 ? ` (${cartCount})` : ""}
+            </Button>
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
     </Box>
   );
 };

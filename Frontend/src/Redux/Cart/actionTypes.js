@@ -1,1 +1,6 @@
+export const CART_REQUEST = "CART_REQUEST";
 export const CARTITEMS = "CARTITEMS";
+export const CART_FAILURE = "CART_FAILURE";
+export const CART_SET_QUANTITY = "CART_SET_QUANTITY";
+export const CART_REMOVE_ITEM = "CART_REMOVE_ITEM";
+export const CART_RESET = "CART_RESET";

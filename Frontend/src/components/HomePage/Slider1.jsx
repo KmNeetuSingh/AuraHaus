@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { categoryLink } from "../../Utils/format";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -7,6 +9,7 @@ import slides from "../../Utils/Homepage/Slider1";
 
 const Slider1 = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const navigate = useNavigate();
 
   // Custom Next Arrow
   const SampleNextArrow = (props) => {
@@ -125,13 +128,16 @@ const Slider1 = () => {
       position="relative"
       maxWidth="100%"
       overflow="hidden"
-      onMouseEnter={() => {
-        const buttons = document.querySelectorAll(".arrow-button");
-        buttons.forEach((button) => (button.style.opacity = 1)); // Show arrows on hover
+      // Only this slider's arrows (the old document-wide query matched arrows on the whole page)
+      onMouseEnter={(e) => {
+        e.currentTarget
+          .querySelectorAll(".arrow-button")
+          .forEach((button) => (button.style.opacity = 1));
       }}
-      onMouseLeave={() => {
-        const buttons = document.querySelectorAll(".arrow-button");
-        buttons.forEach((button) => (button.style.opacity = 0)); // Hide arrows on leave
+      onMouseLeave={(e) => {
+        e.currentTarget
+          .querySelectorAll(".arrow-button")
+          .forEach((button) => (button.style.opacity = 0));
       }}
     >
       <Slider {...settings}>
@@ -142,6 +148,9 @@ const Slider1 = () => {
             p="10px"
             width={{ base: "100%", md: "90%", lg: "80%" }}
             mx="auto"
+            role="link"
+            aria-label={elem.title}
+            onClick={() => navigate(categoryLink(elem.category))}
           >
             <Box mb="10px" mx="auto" width="100%">
               <Img
@@ -154,7 +163,8 @@ const Slider1 = () => {
                 borderRadius="md"
               />
             </Box>
-            <Box p="20px" textAlign="left" bgColor={elem.bg} h="150px">
+            {/* elem.clr was in the data but never used, so text on dark slides was unreadable */}
+            <Box p="20px" textAlign="left" bgColor={elem.bg} color={elem.clr} h="150px" borderBottomRadius="md">
               <Text fontWeight="700" fontSize="20px">
                 {elem.title}
               </Text>

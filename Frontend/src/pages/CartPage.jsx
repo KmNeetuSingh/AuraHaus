@@ -1,194 +1,277 @@
+import { useEffect, useRef, useState } from "react";
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   Box,
   Button,
   Divider,
   Flex,
+  Grid,
   Heading,
-  Img,
-  SimpleGrid,
+  Icon,
+  Stack,
   Text,
-  Spinner,
+  useDisclosure,
+  useToast,
 } from "@chakra-ui/react";
-
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
-import { useEffect, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { getCartItems } from "../Redux/Cart/action";
-import { Link } from "react-router-dom";
-import GetSinglePro from "../components/GetSinglePro";
-import axios from "axios";
+import {
+  PiBasketLight,
+  PiConfettiLight,
+  PiCrownSimpleLight,
+  PiWarningCircleLight,
+} from "react-icons/pi";
+import {
+  clearCart,
+  getCartItems,
+  removeFromCart,
+  updateCartQuantity,
+} from "../Redux/Cart/action";
+import { api, getErrorMessage } from "../Utils/api";
+import { formatPrice } from "../Utils/format";
+import CartItem from "../components/Cart/CartItem";
+import EmptyState from "../components/EmptyState";
+import PageLoader from "../components/PageLoader";
+
+const TAX_RATE = 0.08;
+
+const SummaryRow = ({ label, value, ...props }) => (
+  <Flex justify="space-between" {...props}>
+    <Text>{label}</Text>
+    <Text>{value}</Text>
+  </Flex>
+);
 
 const CartPage = () => {
   const dispatch = useDispatch();
-  const data = useSelector((state) => state.cartData);
-  const { loading } = useSelector((state) => state.loading);
-  const [allProducts, setAllProducts] = useState([]);
+  const toast = useToast();
+  const { items, loading, error } = useSelector((state) => state.cartData);
+  const { username } = useSelector((state) => state.loginState);
+
+  // productId -> product (undefined while loading, null if it was deleted)
+  const [products, setProducts] = useState({});
+  const [busyId, setBusyId] = useState(null);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [orderTotal, setOrderTotal] = useState(null);
+  const confirm = useDisclosure();
+  const cancelRef = useRef();
 
   useEffect(() => {
-    dispatch(getCartItems);
+    dispatch(getCartItems());
   }, [dispatch]);
 
-  const subtotal = allProducts.reduce((acc, item) => {
-    const price = parseFloat(item.price) || 0;
-    return acc + price;
-  }, 0);
+  // Load details for any products we haven't fetched yet, all at once
+  useEffect(() => {
+    const missing = items.map((item) => item.productId).filter((id) => !(id in products));
+    if (!missing.length) return;
+    let cancelled = false;
 
-  const estimatedTax = subtotal * 0.08;
-  const estimatedTotal = subtotal + estimatedTax;
+    Promise.all(
+      missing.map((id) =>
+        api
+          .get(`/product/${id}`)
+          .then(({ data }) => [id, data.Product || null])
+          .catch((err) => [id, err.response?.status === 404 ? null : undefined])
+      )
+    ).then((entries) => {
+      if (cancelled) return;
+      // Keep only results that loaded or were confirmed missing. Network errors stay
+      // "loading" instead of falsely showing the item as unavailable.
+      const settled = entries.filter(([, product]) => product !== undefined);
+      if (settled.length) setProducts((prev) => ({ ...prev, ...Object.fromEntries(settled) }));
+    });
 
-  const handleCheckout = async () => {
-    const { token } = JSON.parse(localStorage.getItem("user"));
+    return () => {
+      cancelled = true;
+    };
+  }, [items, products]);
+
+  const lines = items.map((item) => ({ item, product: products[item.productId] }));
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  // Price × quantity. The old subtotal counted each product once, whatever its quantity.
+  const subtotal = lines.reduce(
+    (sum, { item, product }) => sum + (product ? Number(product.price) * item.quantity : 0),
+    0
+  );
+  const tax = subtotal * TAX_RATE;
+  const total = subtotal + tax;
+  const isPricing = lines.some(({ product }) => product === undefined);
+
+  const runItemAction = async (productId, action) => {
+    setBusyId(productId);
     try {
-      await Promise.all(
-        data?.map(async (el) => {
-          await axios.delete(
-            `${import.meta.env.VITE_API_URL}/cart/remove/${el.productId}`,
-            {
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-            }
-          );
-        })
-      );
-
-      window.location.reload();
-    } catch (error) {
-      console.log(error.message);
+      await dispatch(action);
+    } catch (err) {
+      toast({ title: "Couldn't update your basket", description: getErrorMessage(err), status: "error" });
+    } finally {
+      setBusyId(null);
     }
   };
 
-  useEffect(() => {
-    window.scroll({
-      top: 0,
-      behavior: "instant",
-    });
-  }, []);
+  const handleQuantityChange = (productId, quantity) =>
+    runItemAction(productId, updateCartQuantity(productId, quantity));
+
+  const handleRemove = (productId) => runItemAction(productId, removeFromCart(productId));
+
+  const handleCheckout = async () => {
+    setIsCheckingOut(true);
+    try {
+      await dispatch(clearCart(items));
+      setOrderTotal(total);
+      confirm.onClose();
+    } catch (err) {
+      toast({ title: "Checkout failed", description: getErrorMessage(err), status: "error" });
+      dispatch(getCartItems({ silent: true }));
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
+
+  if (orderTotal !== null) {
+    return (
+      <EmptyState
+        icon={PiConfettiLight}
+        title={`Thank you${username ? `, ${username}` : ""}!`}
+        description={`Your order of ${formatPrice(orderTotal)} has been placed. We'll email you when it ships.`}
+      >
+        <Button as={RouterLink} to="/products" variant="primary">
+          Continue Shopping
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  if (loading && !items.length) return <PageLoader />;
+
+  if (error && !items.length) {
+    return (
+      <EmptyState
+        icon={PiWarningCircleLight}
+        title="We couldn't load your basket"
+        description="Please check your connection and try again."
+      >
+        <Button variant="primary" onClick={() => dispatch(getCartItems())}>
+          Try Again
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <EmptyState
+        icon={PiBasketLight}
+        title="Your basket is empty"
+        description="Looks like you haven't added anything yet. Explore our bestsellers and new arrivals."
+      >
+        <Button as={RouterLink} to="/products" variant="primary">
+          Start Shopping
+        </Button>
+      </EmptyState>
+    );
+  }
 
   return (
-    <Box>
-      <Navbar />
-      <Box p={[5, 5, 10, 20]} pt={[5, 5, 5, 5]}>
-        <Heading fontSize="24px" fontWeight={700}>
-          Shipping and Delivery Basket ({data.length})
-        </Heading>
+    <Box maxW="1200px" mx="auto" px={[4, 6, 10]} py={[6, 8, 10]}>
+      <Heading size="xl">Your Basket</Heading>
+      <Text color="gray.600" mt={1}>
+        {itemCount} {itemCount === 1 ? "item" : "items"} · Free standard shipping
+      </Text>
 
-        <SimpleGrid
-          gridTemplateColumns={[
-            "repeat(1,1fr)",
-            "repeat(1,1fr)",
-            "2fr 1fr",
-            "2fr 1fr",
-          ]}
-          alignItems={"start"}
-        >
-          <SimpleGrid gap={2}>
-            {loading ? (
-              <Flex justifyContent="center" alignItems="center" minH="50vh">
-                <Img
-                  src="https://www.sephora.com/img/ufe/loader.gif"
-                  alt={<Spinner />}
-                />
-              </Flex>
-            ) : data && data.length > 0 ? (
-              data.map((elem, i) => (
-                <GetSinglePro
-                  singleData={elem}
-                  key={i}
-                  setAllProducts={setAllProducts}
-                  allProducts={allProducts}
-                />
-              ))
-            ) : (
-              <Box mt={5}>
-                <Divider mb={10} bg={"grey"} h={0.8} />
+      <Grid templateColumns={["1fr", "1fr", "1fr 360px"]} gap={[6, 8, 12]} mt={6} alignItems="start">
+        <Box borderTop="1px solid" borderColor="gray.100">
+          {lines.map(({ item, product }) => (
+            <CartItem
+              key={item._id || item.productId}
+              item={item}
+              product={product}
+              isBusy={busyId === item.productId}
+              onQuantityChange={(qty) => handleQuantityChange(item.productId, qty)}
+              onRemove={() => handleRemove(item.productId)}
+            />
+          ))}
+        </Box>
 
-                <Text fontSize={"18px"} fontWeight={400} mb={3}>
-                  Your shopping cart is empty. Please add at least one item to
-                  your cart before checking out.
-                </Text>
-                <Link to={"/"}>
-                  <Button
-                    mb={4}
-                    _hover={{ color: "white" }}
-                    bg={"black"}
-                    color={"white"}
-                  >
-                    Continue Shopping
-                  </Button>
-                </Link>
-                <Divider mb={10} bg={"grey"} h={0.8} />
-              </Box>
-            )}
-          </SimpleGrid>
-
-          <SimpleGrid gap={8} p={5}>
-            <Box p={4} border={"1px solid rgba(0,0,0,0.3)"}>
-              <Flex gap={"10px"} alignItems={"start"} mb={"12px"}>
-                <Box w={"30px"}>
-                  <Img
-                    src="https://www.sephora.com/img/ufe/icons/cc-outline.svg"
-                    w={"100%"}
-                  />
-                </Box>
-                <Text fontSize={"16px"}>
-                  The Sephora Credit Card Program
-                  <Text fontWeight={400} fontSize={"11px"}>
-                    Save 25% on this order when you open and use either Sephora
-                    Credit Card today
-                  </Text>
-                </Text>
-              </Flex>
-              <Button
-                color={"black"}
-                bgColor={"white"}
-                border={"1px solid black"}
-                w={"100%"}
-                fontWeight={400}
-              >
-                See Details
-              </Button>
-            </Box>
-
-            <Box p={4} fontWeight={400} border={"1px solid rgba(0,0,0,0.3)"}>
-              <Flex mb={4} justifyContent={"space-between"}>
-                <Text>Subtotal</Text>
-                <Text>${subtotal}</Text>
-              </Flex>
-              <Flex mb={3} fontSize={"14px"} justifyContent={"space-between"}>
-                <Text>Estimated Tax</Text>
-                <Text>${estimatedTax}</Text>
-              </Flex>
-              <Divider mb={3} bg={"grey"} />
-              <Flex
-                mb={4}
-                justifyContent={"space-between"}
-                fontSize={"16px"}
+        <Stack spacing={4} position={["static", "static", "sticky"]} top={6}>
+          <Box border="1px solid" borderColor="gray.200" borderRadius="xl" p={6}>
+            <Heading size="md" mb={5}>
+              Order Summary
+            </Heading>
+            <Stack spacing={3} fontSize="sm">
+              <SummaryRow label={`Subtotal (${itemCount})`} value={formatPrice(subtotal)} />
+              <SummaryRow label="Shipping" value="Free" color="green.700" />
+              <SummaryRow label="Estimated tax (8%)" value={formatPrice(tax)} />
+              <Divider />
+              <SummaryRow
+                label="Estimated total"
+                value={formatPrice(total)}
+                fontSize="lg"
                 fontWeight={700}
-              >
-                <Text>Estimated Total</Text>
-                <Text>${estimatedTotal}</Text>
-              </Flex>
-              <Text mb={2} fontSize={"14px"} color={"rgb(112,112,112)"}>
-                Applicable taxes will be calculated at checkout.
+              />
+            </Stack>
+            <Button
+              variant="primary"
+              size="lg"
+              w="100%"
+              mt={6}
+              onClick={confirm.onOpen}
+              isDisabled={isPricing || busyId !== null}
+            >
+              Checkout
+            </Button>
+            <Text fontSize="xs" color="gray.500" mt={3} textAlign="center">
+              Final taxes are calculated at checkout.
+            </Text>
+          </Box>
+
+          <Flex gap={3} align="start" bg="brand.50" borderRadius="xl" p={5}>
+            <Icon as={PiCrownSimpleLight} boxSize={6} color="brand.600" mt={0.5} />
+            <Box>
+              <Text fontWeight={600} fontSize="sm">
+                AuraHaus Rewards
               </Text>
-              <Button
-                color={"white"}
-                _hover={{ color: "white" }}
-                w={"100%"}
-                fontWeight={400}
-                bg={"black"}
-                onClick={handleCheckout}
-              >
-                Checkout
-              </Button>
+              <Text fontSize="sm" color="gray.700">
+                You&apos;ll earn {Math.floor(subtotal)} points with this order.
+              </Text>
             </Box>
-          </SimpleGrid>
-        </SimpleGrid>
-      </Box>
-      <Footer />
+          </Flex>
+        </Stack>
+      </Grid>
+
+      <AlertDialog
+        isOpen={confirm.isOpen}
+        leastDestructiveRef={cancelRef}
+        onClose={confirm.onClose}
+        isCentered
+      >
+        <AlertDialogOverlay>
+          <AlertDialogContent borderRadius="xl" mx={4}>
+            <AlertDialogHeader>Place your order?</AlertDialogHeader>
+            <AlertDialogBody>
+              You&apos;re about to order {itemCount} {itemCount === 1 ? "item" : "items"} for{" "}
+              <b>{formatPrice(total)}</b>.
+            </AlertDialogBody>
+            <AlertDialogFooter gap={3}>
+              <Button ref={cancelRef} variant="secondary" onClick={confirm.onClose}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleCheckout}
+                isLoading={isCheckingOut}
+                loadingText="Placing order"
+              >
+                Place Order
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialogOverlay>
+      </AlertDialog>
     </Box>
   );
 };

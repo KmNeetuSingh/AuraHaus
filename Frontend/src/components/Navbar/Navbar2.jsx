@@ -11,16 +11,18 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
+import { categoryLink } from "../../Utils/format";
 
 const Navbar2 = () => {
   const handleNavigation = useNavigate();
 
-  const TextCreate = ({ text, fontWeight, category }) => {
+  const TextCreate = ({ text, fontWeight, category = "Makeup" }) => {
     return (
       <Text
-        _hover={{ textDecoration: "underline" }}
+        _hover={{ textDecoration: "underline", color: "brand.600" }}
         fontWeight={fontWeight}
         fontSize={"14px"}
+        cursor={"pointer"}
         onClick={() => handleClick(category)}
       >
         {text}
@@ -28,13 +30,10 @@ const Navbar2 = () => {
     );
   };
 
-  const handleClick = (elem) => {
-    const category = elem;
-    handleNavigation(`/products`);
-    handleNavigation(
-      `/products?category=${category.replace(" & ", "%20%26%20")}`
-    );
-    onclose();
+  // The old version called onclose(), which resolves to window.onclose (null), so every
+  // menu click threw "onclose is not a function" after navigating
+  const handleClick = (category) => {
+    handleNavigation(categoryLink(category));
   };
 
   return (
@@ -52,6 +51,8 @@ const Navbar2 = () => {
           <PopoverTrigger>
             <Text
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -142,6 +143,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -187,7 +190,7 @@ const Navbar2 = () => {
 
                 <SimpleGrid spacing={"7px"} cursor={"pointer"}>
                   <TextCreate
-                    text={" Only At Sephora"}
+                    text={" Only At AuraHaus"}
                     fontWeight={700}
                     category={"Hair"}
                   />
@@ -210,7 +213,7 @@ const Navbar2 = () => {
                     category={"Hair"}
                   />
                   <SimpleGrid fontSize={"14px"} spacing={"5px"}>
-                    <TextCreate text={"SEPHORA COLLECTION"} />
+                    <TextCreate text={"AuraHaus Collection"} category={"Makeup"} />
                     <TextCreate
                       text={"The Ordinary"}
                       category={"Gift And Gift Card"}
@@ -251,7 +254,7 @@ const Navbar2 = () => {
 
                 <SimpleGrid spacing={"7px"} cursor={"pointer"}>
                   <TextCreate
-                    text={"Clean at Sephora"}
+                    text={"Clean at AuraHaus"}
                     fontWeight={700}
                     category={"Hair"}
                   />
@@ -274,6 +277,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -412,6 +417,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               fontWeight={600}
               fontSize={"14px"}
               cursor={"pointer"}
@@ -594,6 +601,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -728,6 +737,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -785,7 +796,7 @@ const Navbar2 = () => {
                   <TextCreate text={"Perfume Gift Sets"} category={"Makeup"} />
                   <TextCreate text={"Cologne Gift Sets"} category={"Makeup"} />
                   <TextCreate text={"Home Gift Sets"} category={"Makeup"} />
-                  <TextCreate text={"Sephora Favorites"} category={"Makeup"} />
+                  <TextCreate text={"AuraHaus Favorites"} category={"Makeup"} />
                 </SimpleGrid>
 
                 <SimpleGrid spacing={"20px"}>
@@ -910,6 +921,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -1057,6 +1070,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               fontWeight={600}
               fontSize={"14px"}
               cursor={"pointer"}
@@ -1207,7 +1222,7 @@ const Navbar2 = () => {
                     category={"Bath And Body"}
                   />
                   <TextCreate
-                    text={"Sephora Collection"}
+                    text={"AuraHaus Collection"}
                     fontWeight={700}
                     category={"Bath And Body"}
                   />
@@ -1247,6 +1262,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -1322,7 +1339,7 @@ const Navbar2 = () => {
                       category={"Gift And Gift Card"}
                     />
                     <TextCreate
-                      text={"Sephora Favorites"}
+                      text={"AuraHaus Favorites"}
                       fontWeight={700}
                       category={"Gift And Gift Card"}
                     />
@@ -1354,6 +1371,8 @@ const Navbar2 = () => {
             <Text
               bgColor={"black"}
               color={"white"}
+              _hover={{ color: "brand.200" }}
+              transition={"color .2s"}
               cursor={"pointer"}
               fontWeight={600}
               fontSize={"14px"}
@@ -1472,7 +1491,7 @@ const Navbar2 = () => {
                     category={"Gift And Gift Card"}
                   />
                   <TextCreate
-                    text={"Only at Sephora"}
+                    text={"Only at AuraHaus"}
                     fontWeight={700}
                     category={"Gift And Gift Card"}
                   />
@@ -1499,9 +1518,12 @@ const Navbar2 = () => {
         <Text
           bgColor={"black"}
           color={"white"}
+          _hover={{ color: "brand.200" }}
+          transition={"color .2s"}
           fontWeight={600}
           fontSize={"14px"}
           cursor={"pointer"}
+          onClick={() => handleNavigation("/products?sort=price-asc")}
         >
           Beauty Under $20
         </Text>
@@ -1509,9 +1531,12 @@ const Navbar2 = () => {
         <Text
           bgColor={"black"}
           color={"white"}
+          _hover={{ color: "brand.200" }}
+          transition={"color .2s"}
           cursor={"pointer"}
           fontWeight={600}
           fontSize={"14px"}
+          onClick={() => handleNavigation("/products?sort=price-asc")}
         >
           Sale & Offers
         </Text>

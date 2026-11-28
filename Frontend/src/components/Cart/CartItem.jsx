@@ -1,122 +1,130 @@
-import { Box, Divider, Flex, Img, SimpleGrid, Text } from "@chakra-ui/react";
-import axios from "axios";
-import { useEffect, useState } from "react";
+import {
+  Box,
+  Button,
+  Flex,
+  Icon,
+  Image,
+  Link,
+  Skeleton,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { Link as RouterLink } from "react-router-dom";
+import { PiTrashLight, PiTruckLight } from "react-icons/pi";
+import { formatPrice } from "../../Utils/format";
+import { categoryLabel } from "../../Utils/categories";
+import QuantityStepper from "../QuantityStepper";
 
-function GetSinglePro({ singleData, setAllProducts, allProducts }) {
-  const [product, setProduct] = useState(null);
-  const getProducts = async (productId) => {
-    const API_URL = `${import.meta.env.VITE_API_URL}/product/${productId}`;
+const rowProps = {
+  gap: [3, 5],
+  py: 5,
+  borderBottom: "1px solid",
+  borderColor: "gray.100",
+};
 
-    try {
-      const response = await axios.get(API_URL);
+const RemoveButton = ({ onRemove, isDisabled }) => (
+  <Button
+    variant="link"
+    size="sm"
+    color="gray.600"
+    leftIcon={<PiTrashLight />}
+    onClick={onRemove}
+    isDisabled={isDisabled}
+    _hover={{ color: "red.600" }}
+  >
+    Remove
+  </Button>
+);
 
-      setProduct(response.data.Product);
-      setAllProducts((prevData) => [...prevData, response.data.Product]);
-    } catch (error) {
-      console.log(error);
-    }
-  };
+// product: undefined while loading, null if it no longer exists
+const CartItem = ({ item, product, isBusy, onQuantityChange, onRemove }) => {
+  if (product === undefined) {
+    return (
+      <Flex {...rowProps}>
+        <Skeleton w={["88px", "112px"]} h={["88px", "112px"]} borderRadius="lg" />
+        <Stack flex="1" spacing={3}>
+          <Skeleton h="12px" w="30%" />
+          <Skeleton h="16px" w="70%" />
+          <Skeleton h="28px" w="120px" borderRadius="full" />
+        </Stack>
+      </Flex>
+    );
+  }
 
-  useEffect(() => {
-    getProducts(singleData?.productId);
-  }, []);
+  if (product === null) {
+    return (
+      <Flex {...rowProps} justify="space-between" align="center">
+        <Text color="gray.600">This product is no longer available.</Text>
+        <RemoveButton onRemove={onRemove} isDisabled={isBusy} />
+      </Flex>
+    );
+  }
 
-  const handleRemove = async (id) => {
-    const { token } = JSON.parse(localStorage.getItem("user"));
-    try {
-      await axios.delete(`${import.meta.env.VITE_API_URL}/cart/remove/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      window.location.reload();
-    } catch (error) {
-      console.log(error.message);
-    }
-  };
+  const link = `/products/${product._id}`;
 
   return (
-    <Box key={product?._id} p={5}>
-      <Divider mb={10} bg={"grey"} h={0.8} />
-      <SimpleGrid
-        gridTemplateColumns={[
-          "repeat(1,1fr)",
-          "repeat(1,1fr)",
-          "repeat(1,1fr)",
-          "repeat(2,1fr)",
-        ]}
-        gap={5}
+    <Flex {...rowProps} opacity={isBusy ? 0.6 : 1} transition="opacity .2s">
+      <Box
+        as={RouterLink}
+        to={link}
+        flexShrink={0}
+        w={["88px", "112px"]}
+        h={["88px", "112px"]}
+        bg="gray.50"
+        borderRadius="lg"
+        overflow="hidden"
       >
-        <SimpleGrid
-          gridTemplateColumns={[
-            "repeat(1,1fr)",
-            "repeat(1,1fr)",
-            "repeat(2,1fr)",
-            "repeat(2,1fr)",
-          ]}
-        >
-          <Box w={40}>
-            {product?.images && (
-              <Img src={product?.images[0]} alt={product?.title} />
-            )}
-          </Box>
-          <Box>
-            <Text color={"blue"} fontWeight={400}>
-              {product?.title}
-            </Text>
-            <Text fontWeight={400} mb={5}>
-              ${product?.price}
-            </Text>
-            <Text
-              color={"blue"}
-              _hover={{ textDecoration: "underline" }}
-              fontWeight={400}
-              cursor={"pointer"}
-              onClick={() => handleRemove(product._id)}
-            >
-              Remove
-            </Text>
-          </Box>
-        </SimpleGrid>
-        <Flex>
-          <SimpleGrid gap={2} m={"auto"}>
-            <Box p={2} border={"1px solid rgba(0,0,0,0.2)"}>
-              <Text mb={2} fontWeight={600}>
-                Standard : Shipping & Handling Included
-              </Text>
-              <Text fontWeight={300} fontSize={"12px"}>
-                Estimated Delivery
-              </Text>
-              <Text fontWeight={600} color={"green"}>
-                5 to 6 Days
-              </Text>
-            </Box>
+        <Image
+          src={product.images?.[0]}
+          alt={product.title}
+          w="100%"
+          h="100%"
+          objectFit="contain"
+          p={2}
+        />
+      </Box>
 
-            <Box p={2} border={"1px solid rgba(0,0,0,0.2)"}>
-              <Text mb={2} fontWeight={600}>
-                Express 1 to 2 Business Days : $3.96
-              </Text>
-              <Text fontWeight={300} fontSize={"12px"}>
-                Estimated Delivery
-              </Text>
-              <Text fontWeight={600} color={"green"}>
-                2 to 3 Days
-              </Text>
-            </Box>
-
-            <Text
-              color={"blue"}
-              _hover={{ textDecoration: "underline" }}
-              fontWeight={400}
-              cursor={"pointer"}
-            >
-              Delivery Details
+      <Stack flex="1" minW={0} spacing={2}>
+        <Flex justify="space-between" gap={3} align="start">
+          <Box minW={0}>
+            <Text fontSize="xs" color="gray.500" textTransform="uppercase" letterSpacing="wider">
+              {categoryLabel(product.category)}
             </Text>
-          </SimpleGrid>
+            <Link
+              as={RouterLink}
+              to={link}
+              fontWeight={600}
+              noOfLines={2}
+              _hover={{ color: "brand.600" }}
+            >
+              {product.title}
+            </Link>
+            <Text fontSize="sm" color="gray.600" mt={0.5}>
+              {formatPrice(product.price)} each
+            </Text>
+          </Box>
+          <Text fontWeight={700} whiteSpace="nowrap">
+            {formatPrice(Number(product.price) * item.quantity)}
+          </Text>
         </Flex>
-      </SimpleGrid>
-    </Box>
-  );
-}
 
-export default GetSinglePro;
+        <Flex justify="space-between" align="center" gap={3} wrap="wrap">
+          <QuantityStepper
+            value={item.quantity}
+            onChange={onQuantityChange}
+            max={Math.max(10, item.quantity)}
+            isDisabled={isBusy}
+          />
+          <RemoveButton onRemove={onRemove} isDisabled={isBusy} />
+        </Flex>
+
+        <Flex align="center" gap={1.5} fontSize="xs" color="green.700">
+          <Icon as={PiTruckLight} boxSize={4} />
+          <Text>Free standard shipping · Arrives in 5–6 business days</Text>
+        </Flex>
+      </Stack>
+    </Flex>
+  );
+};
+
+export default CartItem;

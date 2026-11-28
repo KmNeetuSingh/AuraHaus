@@ -1,12 +1,10 @@
-  import React from "react";
+  import { useState } from "react";
   import { Box, Img, SimpleGrid, Text } from "@chakra-ui/react";
   import Slider from "react-slick";
   import avva from "../../Utils/Homepage/Slider2";
-  import { useNavigate } from "react-router-dom";
 
   const Slider2 = () => {
-    const handleNavigation = useNavigate();
-    const [showArrows, setShowArrows] = React.useState(false);
+    const [showArrows, setShowArrows] = useState(false);
 
     const buttonStyles = {
       display: showArrows ? "flex" : "none",
@@ -119,7 +117,7 @@
 
         <Slider {...settings}>
           {avva.map((elem, i) => (
-            <SimpleGrid key={i} cursor={"pointer"} padding={"10px"}>
+            <SimpleGrid key={i} padding={"10px"}>
               <SimpleGrid
                 boxShadow="0px 4px 10px rgba(0, 0, 0, 0.2), 0px 2px 4px rgba(0, 0, 0, 0.15)"
                 _hover={{ transform: "translateY(-5px)" }}

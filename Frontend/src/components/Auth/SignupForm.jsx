@@ -1,217 +1,205 @@
+import { useState } from "react";
 import {
-  Box,
+  Alert,
+  AlertIcon,
   Button,
-  Divider,
-  Flex,
-  Img,
+  FormControl,
+  FormErrorMessage,
+  FormLabel,
   Input,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalHeader,
-  ModalOverlay,
   SimpleGrid,
-  Text,
-  useDisclosure,
+  Stack,
   useToast,
 } from "@chakra-ui/react";
-import { useState } from "react";
-import axios from "axios";
-import Login from "./Login";
 import { useDispatch } from "react-redux";
-import { loginUser } from "../Redux/Login/actions";
+import { api, getErrorMessage } from "../../Utils/api";
+import { loginUser } from "../../Redux/Login/actions";
+import PasswordInput from "./PasswordInput";
 
-const Signup = () => {
-  const { isOpen, onOpen, onClose } = useDisclosure();
+const emptyForm = {
+  username: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  phone: "",
+  zip: "",
+};
+
+const validate = (form) => {
+  const errors = {};
+  if (form.username.trim().length < 2) errors.username = "Please enter your name.";
+  if (!/^\S+@\S+\.\S+$/.test(form.email.trim()))
+    errors.email = "Enter a valid email address.";
+  if (form.password.length < 6) errors.password = "Use at least 6 characters.";
+  if (form.password !== form.confirmPassword)
+    errors.confirmPassword = "Passwords do not match.";
+  if (!/^\d{7,15}$/.test(form.phone)) errors.phone = "Digits only, 7 to 15 numbers.";
+  if (!/^\d{4,10}$/.test(form.zip)) errors.zip = "Digits only, 4 to 10 numbers.";
+  return errors;
+};
+
+const SignupForm = ({ onSuccess, onNeedsLogin }) => {
   const dispatch = useDispatch();
-  const [formData, setFormData] = useState({
-    username: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-    phone: "",
-    zip: "",
-  });
-
   const toast = useToast();
 
-  // Handle input changes
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setServerError("");
 
-    if (formData.password !== formData.confirmPassword) {
-      toast({
-        title: "Password mismatch",
-        description: "Passwords do not match. Please try again.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
+
+    setIsSubmitting(true);
+    try {
+      await api.post("/user/register", {
+        username: form.username.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        phone: form.phone,
+        ZIP: form.zip,
       });
+    } catch (error) {
+      setIsSubmitting(false);
+      setServerError(
+        getErrorMessage(error, "We couldn't create your account. Please try again.")
+      );
       return;
     }
 
-    try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_URL}/user/register`,
-        {
-          username: formData.username,
-          email: formData.email,
-          password: formData.password,
-          phone: formData.phone,
-          ZIP: formData.zip,
-        }
-      );
+    // Sign in straight away. The old code also wrote a session without a token,
+    // which broke the basket whenever this auto sign-in failed.
+    const result = await dispatch(
+      loginUser({ email: form.email.trim(), password: form.password })
+    );
+    setIsSubmitting(false);
 
-      if (response.status === 201) {
-        toast({
-          title: "Account created",
-          description: `Congratulations ${formData.username}, you are registered!`,
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        });
-        onClose();
-        const obj = { email: formData.email, password: formData.password };
-        dispatch(loginUser(obj));
-
-        const isAuthUser = { isAuth: true, data: formData.username };
-
-        localStorage.setItem("user", JSON.stringify(isAuthUser));
-        setFormData({
-          username: "",
-          email: "",
-          password: "",
-          confirmPassword: "",
-          phone: "",
-          zip: "",
-        });
-      }
-    } catch (error) {
-      console.error("Error creating account:", error);
+    if (result.success) {
       toast({
-        title: "Error",
-        description:
-          error.response?.data?.message ||
-          "An error occurred while creating your account.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
+        title: `Welcome to AuraHaus, ${form.username.trim()}!`,
+        description: "Your account is ready.",
+        status: "success",
       });
+      onSuccess?.();
+    } else {
+      toast({
+        title: "Account created",
+        description: "Please sign in to continue.",
+        status: "info",
+      });
+      onNeedsLogin?.();
     }
   };
 
   return (
-    <Box>
-      <Button
-        color={"black"}
-        border={"1px solid black"}
-        bgColor={"white"}
-        borderRadius={"20px"}
-        onClick={onOpen}
-      >
-        Create Account
-      </Button>
+    <form onSubmit={handleSubmit} noValidate>
+      <Stack spacing={3.5}>
+        {serverError && (
+          <Alert status="error" borderRadius="md" fontSize="sm">
+            <AlertIcon />
+            {serverError}
+          </Alert>
+        )}
 
-      <Modal isOpen={isOpen} onClose={onClose}>
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>Create Account</ModalHeader>
-          <ModalCloseButton />
-          <ModalBody>
-            <form onSubmit={handleSubmit}>
-              <SimpleGrid spacing={"15px"}>
-                <Box w={"50%"}>
-                  <Img
-                    src="https://www.sephora.com/img/ufe/bi/logo-beauty-insider.svg"
-                    w={"100%"}
-                  />
-                </Box>
+        <FormControl isRequired isInvalid={Boolean(errors.username)}>
+          <FormLabel fontSize="sm">Name</FormLabel>
+          <Input
+            name="username"
+            autoComplete="name"
+            value={form.username}
+            onChange={handleChange}
+            autoFocus
+          />
+          <FormErrorMessage>{errors.username}</FormErrorMessage>
+        </FormControl>
 
-                <Text fontWeight={400} fontSize={"14px"}>
-                  Join the Beauty Insider loyalty program. Earn points, get FREE
-                  standard shipping, redeem rewards, and more.
-                </Text>
+        <FormControl isRequired isInvalid={Boolean(errors.email)}>
+          <FormLabel fontSize="sm">Email address</FormLabel>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={form.email}
+            onChange={handleChange}
+          />
+          <FormErrorMessage>{errors.email}</FormErrorMessage>
+        </FormControl>
 
-                <Input
-                  name="username"
-                  placeholder="Username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  required
-                />
-                <Input
-                  name="email"
-                  type="email"
-                  placeholder="Email Address"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                />
-                <Input
-                  name="password"
-                  type="password"
-                  placeholder="Password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required
-                />
-                <Input
-                  name="confirmPassword"
-                  type="password"
-                  placeholder="Confirm Password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  required
-                />
+        <SimpleGrid columns={[1, 2]} spacing={3}>
+          <FormControl isRequired isInvalid={Boolean(errors.password)}>
+            <FormLabel fontSize="sm">Password</FormLabel>
+            <PasswordInput
+              name="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={handleChange}
+            />
+            <FormErrorMessage>{errors.password}</FormErrorMessage>
+          </FormControl>
 
-                <Flex gap={"12px"}>
-                  <Input
-                    name="phone"
-                    type="tel"
-                    placeholder="Phone Number"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    required
-                  />
-                  <Input
-                    name="zip"
-                    placeholder="ZIP Code"
-                    value={formData.zip}
-                    onChange={handleChange}
-                    required
-                  />
-                </Flex>
+          <FormControl isRequired isInvalid={Boolean(errors.confirmPassword)}>
+            <FormLabel fontSize="sm">Confirm password</FormLabel>
+            <PasswordInput
+              name="confirmPassword"
+              autoComplete="new-password"
+              value={form.confirmPassword}
+              onChange={handleChange}
+            />
+            <FormErrorMessage>{errors.confirmPassword}</FormErrorMessage>
+          </FormControl>
+        </SimpleGrid>
 
-                <Button
-                  bgColor={"black"}
-                  color={"white"}
-                  borderRadius={"20px"}
-                  _hover={{ bgColor: "grey" }}
-                  type="submit"
-                >
-                  Join Now
-                </Button>
-              </SimpleGrid>
-            </form>
+        <SimpleGrid columns={[1, 2]} spacing={3}>
+          <FormControl isRequired isInvalid={Boolean(errors.phone)}>
+            <FormLabel fontSize="sm">Phone number</FormLabel>
+            <Input
+              name="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              value={form.phone}
+              onChange={handleChange}
+            />
+            <FormErrorMessage>{errors.phone}</FormErrorMessage>
+          </FormControl>
 
-            <Divider />
-            <SimpleGrid spacing={"12px"} py={"20px"}>
-              <Text>Already have an account?</Text>
-              <Box w={"40%"}>
-                <Login />
-              </Box>
-            </SimpleGrid>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
-    </Box>
+          <FormControl isRequired isInvalid={Boolean(errors.zip)}>
+            <FormLabel fontSize="sm">ZIP / PIN code</FormLabel>
+            <Input
+              name="zip"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              value={form.zip}
+              onChange={handleChange}
+            />
+            <FormErrorMessage>{errors.zip}</FormErrorMessage>
+          </FormControl>
+        </SimpleGrid>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          mt={1}
+          isLoading={isSubmitting}
+          loadingText="Creating account"
+        >
+          Join Now
+        </Button>
+      </Stack>
+    </form>
   );
 };
 
-export default Signup;
+export default SignupForm;

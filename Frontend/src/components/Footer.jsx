@@ -8,513 +8,259 @@ import {
   Button,
   Divider,
   Flex,
-  Img,
+  Heading,
+  Icon,
+  IconButton,
   Input,
+  Link,
   SimpleGrid,
+  Stack,
   Text,
+  useToast,
 } from "@chakra-ui/react";
-import { IoChatbubbleOutline } from "react-icons/io5";
+import { useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
+import {
+  PiChatCircleLight,
+  PiCrownSimpleLight,
+  PiDeviceMobileLight,
+  PiGlobeLight,
+  PiMapPinLight,
+} from "react-icons/pi";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaPinterestP,
+  FaTiktok,
+  FaTwitter,
+  FaYoutube,
+} from "react-icons/fa";
+import { CATEGORIES } from "../Utils/categories";
+import { categoryLink } from "../Utils/format";
+
+const highlights = [
+  { icon: PiMapPinLight, title: "Find a Store", text: "Choose your store" },
+  { icon: PiChatCircleLight, title: "Customer Service", text: "We're here to help 7 days a week" },
+  { icon: PiDeviceMobileLight, title: "Get the App", text: "Shop on the go" },
+  { icon: PiCrownSimpleLight, title: "AuraHaus Rewards", text: "Earn points on every order" },
+];
+
+const linkGroups = [
+  {
+    title: "Shop",
+    links: [
+      { label: "All Products", to: "/products" },
+      ...CATEGORIES.map((c) => ({ label: c.label, to: categoryLink(c.value) })),
+    ],
+  },
+  {
+    title: "About AuraHaus",
+    links: [
+      { label: "Our Story" },
+      { label: "Careers" },
+      { label: "Our Values" },
+      { label: "Sustainability" },
+      { label: "Diversity, Equity & Inclusion" },
+      { label: "Affiliates" },
+    ],
+  },
+  {
+    title: "My AuraHaus",
+    links: [
+      { label: "My Basket", to: "/cart" },
+      { label: "AuraHaus Rewards" },
+      { label: "Order Status" },
+      { label: "Purchase History" },
+      { label: "Account Settings" },
+      { label: "Beauty Offers" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { label: "Customer Service" },
+      { label: "Returns & Exchanges" },
+      { label: "Delivery & Pickup Options" },
+      { label: "Shipping" },
+      { label: "Billing" },
+      { label: "Accessibility" },
+    ],
+  },
+];
+
+const socials = [
+  { label: "Instagram", icon: FaInstagram },
+  { label: "Facebook", icon: FaFacebookF },
+  { label: "Twitter", icon: FaTwitter },
+  { label: "YouTube", icon: FaYoutube },
+  { label: "Pinterest", icon: FaPinterestP },
+  { label: "TikTok", icon: FaTiktok },
+];
+
+const FooterLink = ({ label, to }) =>
+  to ? (
+    <Link as={RouterLink} to={to} fontSize="sm" color="gray.300" _hover={{ color: "white" }}>
+      {label}
+    </Link>
+  ) : (
+    <Text fontSize="sm" color="gray.400">
+      {label}
+    </Text>
+  );
+
+const Newsletter = () => {
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    toast({
+      title: "You're on the list!",
+      description: "Look out for exclusive offers in your inbox.",
+      status: "success",
+    });
+    setEmail("");
+  };
+
+  return (
+    <Box as="form" onSubmit={handleSubmit}>
+      <Text fontWeight={600} mb={2}>
+        Get beauty news and exclusive offers
+      </Text>
+      <Flex gap={2}>
+        <Input
+          type="email"
+          required
+          aria-label="Email address"
+          placeholder="Enter your email address"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          bg="white"
+          color="gray.900"
+          borderRadius="full"
+          border="none"
+        />
+        <Button type="submit" colorScheme="brand" flexShrink={0}>
+          Sign Up
+        </Button>
+      </Flex>
+    </Box>
+  );
+};
 
 const Footer = () => {
+  const year = new Date().getFullYear();
+
   return (
-    <footer>
-      <Box
-        bgColor={"#CCCCCC"}
-        fontSize={"14px"}
-        fontWeight={700}
-        textAlign={"center"}
-        mt={"30px"}
-        p={"10px"}
-      >
-        {" "}
-        <Text>Website feedback? Let us know ▸</Text>
+    <Box as="footer" mt={16}>
+      <Box bg="gray.100" textAlign="center" py={3} fontSize="sm" fontWeight={600}>
+        Website feedback? Let us know ›
       </Box>
 
-      <SimpleGrid
-        bgColor={"black"}
-        color={"white"}
-        py={"20px"}
-        px={["15px", "15px", "50px", "100px"]}
-        maxW={"100vw"}
-        spacingY={"20px"}
-      >
-        <SimpleGrid
-          gridTemplateColumns={["1fr", "1fr", "1fr 1fr", "repeat(5,1fr)"]}
-          spacing={"12px"}
-        >
-          <Flex alignItems={"start"} gap={"7px"}>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/find-store.svg" />
-            </Box>{" "}
-            <Text fontWeight={700} fontSize={"14px"}>
-              Find a Store{" "}
-              <Text fontWeight={200} fontSize={"12px"}>
-                Choose Your Store{" "}
-              </Text>
-            </Text>
-          </Flex>
-
-          <Flex alignItems={"start"} gap={"7px"}>
-            <Box fontSize={"2xl"}>
-              <IoChatbubbleOutline />
-            </Box>{" "}
-            <Text fontWeight={700} fontSize={"14px"}>
-              Customer Service{" "}
-              <Text fontWeight={400} fontSize={"12px"}>
-                Chat is unavailable
-              </Text>{" "}
-            </Text>
-          </Flex>
-
-          <Flex alignItems={"start"} gap={"7px"}>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/app.svg" />
-            </Box>{" "}
-            <Text fontWeight={700} fontSize={"14px"}>
-              Get the App
-              <Text fontWeight={400} fontSize={"12px"}>
-                Download Now{" "}
-              </Text>{" "}
-            </Text>
-          </Flex>
-
-          <Flex alignItems={"start"} gap={"7px"}>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/sms-ko.svg" />
-            </Box>{" "}
-            <Text fontWeight={700} fontSize={"14px"}>
-              Get Sephora Text Alerts
-              <Text fontWeight={400} fontSize={"12px"}>
-                {" "}
-                Sign up Now{" "}
-              </Text>{" "}
-            </Text>
-          </Flex>
-
-          <Flex alignItems={"start"} gap={"7px"}>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/cc-outline-ko.svg" />
-            </Box>{" "}
-            <Text fontWeight={700} fontSize={"14px"}>
-              Sephora Credit Card Program
-              <Text fontWeight={400} fontSize={"12px"}>
-                Want 25% off your Sephora purchase1? DETAILS{" "}
-              </Text>
-            </Text>
-          </Flex>
-        </SimpleGrid>
-
-        <Divider
-          color={"whitesmoke"}
-          display={["none", "none", "none", "block"]}
-        />
-
-        <SimpleGrid columns={[1, 1, 1, 2]} spacing={"30px"}>
-          <SimpleGrid columns={3} display={["none", "none", "none", "grid"]}>
-            <SimpleGrid spacing={"7px"} cursor={"pointer"}>
-              <Text fontSize={"15px"} fontWeight={700}>
-                About Sephora
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                About Sephora
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Newsroom
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Careers
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora Values
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Supply Chain Transparency
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Affiliates
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora Events
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Gift Cards
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora Global Sites
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Diversity, Equity & Inclusion
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora Accelerate
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Beauty (Re)Purposed
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Report a Vulnerability
-              </Text>
-            </SimpleGrid>
-
-            <SimpleGrid spacing={"7px"} cursor={"pointer"}>
-              <Text fontSize={"15px"} fontWeight={700}>
-                My Sephora
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Beauty Insider
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora Credit Card
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Community Profile
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Order Status
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Purchase History
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Account Settings
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Beauty Advisor Recommendations
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Auto-Replenishment
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Beauty Offers
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Buying Guides
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Rewards Bazaar
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Loves
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Book a Reservation
-              </Text>
-            </SimpleGrid>
-
-            <SimpleGrid spacing={"7px"} cursor={"pointer"}>
-              <Text fontSize={"15px"} fontWeight={700}>
-                Help
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Customer Service
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Returns & Exchanges
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Delivery and Pickup Options
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Shipping
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Billing
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                International Shipments
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Beauty Services FAQ
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Sephora at Kohl's
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Store Locations
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Online Ordering
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Flexible Payments
-              </Text>
-              <Text fontSize={"12px"} _hover={{ textDecoration: "underline" }}>
-                Accessibility
-              </Text>
-            </SimpleGrid>
-          </SimpleGrid>
-
-          <Accordion
-            allowToggle
-            my={"20px"}
-            display={["block", "block", "block", "none"]}
-          >
-            <AccordionItem>
-              <h2>
-                <AccordionButton py={"20px"}>
-                  <Box as="span" flex="1" textAlign="left">
-                    About Sephora
-                  </Box>
-                  <AccordionIcon />
-                </AccordionButton>
-              </h2>
-              <AccordionPanel pb={4}>
-                <SimpleGrid fontSize={"14px"} spacing={"5px"}>
-                  <Text>About Sephora</Text>
-                  <Text>Newsroom</Text>
-                  <Text>Careers</Text>
-                  <Text>Sephora Values</Text>
-                  <Text>Supply Chain Transparency</Text>
-                  <Text>Affiliates</Text>
-                  <Text>Sephora Events</Text>
-                  <Text>Gift Cards</Text>
-                  <Text>Sephora Global Sites</Text>
-                  <Text>Diversity, Equity & Inclusion</Text>
-                  <Text>Sephora Accelerate</Text>
-                  <Text>Beauty (Re)Purposed</Text>
-                  <Text> Report a Vulnerability</Text>
-                </SimpleGrid>
-              </AccordionPanel>
-            </AccordionItem>
-
-            <AccordionItem>
-              <h2>
-                <AccordionButton py={"20px"}>
-                  <Box as="span" flex="1" textAlign="left">
-                    My Sephora
-                  </Box>
-                  <AccordionIcon />
-                </AccordionButton>
-              </h2>
-              <AccordionPanel pb={4}>
-                <SimpleGrid fontSize={"14px"} spacing={"5px"}>
-                  <Text>Beauty Insider</Text>
-                  <Text>Sephora Credit Card</Text>
-                  <Text>Community Profile</Text>
-                  <Text>Order Status</Text>
-                  <Text>Purchase History</Text>
-                  <Text>Account Settings</Text>
-                  <Text>Beauty Advisor Recommendations</Text>
-                  <Text>Auto-Replenishment</Text>
-                  <Text>Beauty Offers</Text>
-                  <Text>Buying Guides</Text>
-                  <Text>Rewards Bazaar</Text>
-                  <Text>Loves</Text>
-                  <Text> Book a Reservation</Text>
-                </SimpleGrid>
-              </AccordionPanel>
-            </AccordionItem>
-
-            <AccordionItem>
-              <h2>
-                <AccordionButton py={"20px"}>
-                  <Box as="span" flex="1" textAlign="left">
-                    Help
-                  </Box>
-                  <AccordionIcon />
-                </AccordionButton>
-              </h2>
-              <AccordionPanel py={4}>
-                <SimpleGrid fontSize={"14px"} spacing={"5px"}>
-                  <Text>Customer Service</Text>
-                  <Text>Returns & Exchanges</Text>
-                  <Text>Delivery and Pickup Options</Text>
-                  <Text>Shipping</Text>
-                  <Text>Billing</Text>
-                  <Text>International Shipments</Text>
-                  <Text>Beauty Services FAQ</Text>
-                  <Text>Sephora at Kohl's</Text>
-                  <Text>Store Locations</Text>
-                  <Text>Online Ordering</Text>
-                  <Text>Flexible Payments</Text>
-                  <Text> Accessibility</Text>
-                </SimpleGrid>
-              </AccordionPanel>
-            </AccordionItem>
-          </Accordion>
-
-          <SimpleGrid
-            gridTemplateColumns={["1fr", "1fr", "1fr", "1fr 2fr"]}
-            spacing={"30px"}
-          >
-            <SimpleGrid
-              spacing={"10px"}
-              cursor={"pointer"}
-              alignContent={"start"}
-            >
-              <Text fontSize={"15px"} fontWeight={700}>
-                Region & Language
-              </Text>
-              <Flex alignItems={"center"} gap={"12px"}>
-                <Box w={"22px"}>
-                  <Img
-                    src="https://www.sephora.com/img/ufe/flags/us.svg"
-                    w={"100%"}
-                  />
-                </Box>
-                <Text
-                  fontSize={"12px"}
-                  _hover={{ textDecoration: "underline" }}
-                >
-                  United States - English
-                </Text>
-              </Flex>
-
-              <Flex alignItems={"center"} gap={"12px"}>
-                <Box w={"22px"}>
-                  <Img
-                    src="https://www.sephora.com/img/ufe/flags/ca.svg"
-                    w={"100%"}
-                  />
-                </Box>
-                <Text
-                  fontSize={"12px"}
-                  _hover={{ textDecoration: "underline" }}
-                >
-                  Canada - English
-                </Text>
-              </Flex>
-
-              <Flex alignItems={"center"} gap={"12px"}>
-                <Box w={"22px"}>
-                  <Img
-                    src="https://www.sephora.com/img/ufe/flags/ca.svg"
-                    w={"100%"}
-                  />
-                </Box>
-                <Text
-                  fontSize={"12px"}
-                  _hover={{ textDecoration: "underline" }}
-                >
-                  Canada - Français
-                </Text>
-              </Flex>
-            </SimpleGrid>
-
-            <Divider display={["block", "block", "block", "none"]} />
-
-            <SimpleGrid alignContent={"space-between"} spacing={"30px"}>
-              <Box
-                fontSize={["22px", "22px", "28px", "28px"]}
-                fontFamily={"georgia, times, serif"}
-              >
-                <Text>We Belong to</Text>
-                <Text>Something Beautiful</Text>
-              </Box>
-
-              <SimpleGrid spacing={"20px"}>
-                <SimpleGrid spacing={"7px"}>
-                  <Text fontSize={"14px"} fontWeight={700}>
-                    Sign up for Sephora text updates
+      <Box bg="gray.900" color="white">
+        <Box maxW="1400px" mx="auto" px={[5, 6, 10]} py={[8, 10]}>
+          <SimpleGrid columns={[1, 2, 2, 4]} spacing={6}>
+            {highlights.map((item) => (
+              <Flex key={item.title} gap={3} align="start">
+                <Icon as={item.icon} boxSize={7} color="brand.300" flexShrink={0} />
+                <Box>
+                  <Text fontWeight={700} fontSize="sm">
+                    {item.title}
                   </Text>
-                  <Flex gap={"10px"}>
-                    <Input
-                      placeholder="Mobile Phone Number"
-                      border={"none"}
-                      bgColor={"white"}
-                      color={"black"}
-                    />
-                    <Button
-                      bgColor={"black"}
-                      color={"white"}
-                      border={"1px solid white"}
-                      borderRadius={"20px"}
-                      _hover={{ backgroundColor: "black", color: "grey" }}
-                    >
-                      Continue
-                    </Button>
-                  </Flex>
-                </SimpleGrid>
-
-                <SimpleGrid spacing={"7px"}>
-                  <Text fontSize={"14px"} fontWeight={700}>
-                    Sign up for Sephora text updates
+                  <Text fontSize="xs" color="gray.400">
+                    {item.text}
                   </Text>
-                  <Flex gap={"10px"}>
-                    <Input
-                      placeholder="Enter your email address"
-                      border={"none"}
-                      bgColor={"white"}
-                      color={"black"}
-                    />
-                    <Button
-                      bgColor={"black"}
-                      color={"white"}
-                      border={"1px solid white"}
-                      borderRadius={"20px"}
-                      _hover={{ backgroundColor: "black", color: "grey" }}
-                    >
-                      Sign Up
-                    </Button>
-                  </Flex>
-                </SimpleGrid>
-              </SimpleGrid>
-            </SimpleGrid>
-          </SimpleGrid>
-        </SimpleGrid>
-        <Divider />
-
-        <SimpleGrid
-          justifyContent={"space-between"}
-          gridTemplateColumns={["1fr", "1fr", "1fr", "repeat(2,1fr)"]}
-          w={"100%"}
-          spacing={"20px"}
-        >
-          <SimpleGrid fontSize={"12px"} fontWeight={400} gap={"12px"}>
-            <Text>© 2024 Sephora USA, Inc. All rights reserved.</Text>
-            <Flex gap={"8px"} flexWrap={"wrap"}>
-              <Text>Privacy Policy</Text>
-              <Text>Terms of Use</Text>
-              <Text>Accessibility</Text>
-              <Text>Sitemap</Text>
-              <Flex alignItems={"center"} gap={"5px"}>
-                <Text>Your Privacy Choices</Text>
-                <Box w={"20px"}>
-                  {" "}
-                  <Img
-                    src="https://www.sephora.com/img/ufe/icons/opt-out.svg"
-                    w={"100%"}
-                  />
                 </Box>
               </Flex>
-            </Flex>
-            <Flex gap={"10px"}>
-              <Text>1-877-737-4672 </Text>
-              <Text>TTY: 1-888-866-9845 </Text>
-            </Flex>
+            ))}
           </SimpleGrid>
 
-          <Divider display={["block", "block", "block", "none"]} />
+          <Divider borderColor="whiteAlpha.300" my={8} />
+
+          <SimpleGrid columns={[1, 1, 1, 2]} spacing={[6, 6, 6, 12]}>
+            {/* Desktop: link columns */}
+            <SimpleGrid columns={4} spacing={6} display={["none", "none", "none", "grid"]}>
+              {linkGroups.map((group) => (
+                <Stack key={group.title} spacing={2.5}>
+                  <Text fontWeight={700} fontSize="sm" mb={1}>
+                    {group.title}
+                  </Text>
+                  {group.links.map((link) => (
+                    <FooterLink key={link.label} {...link} />
+                  ))}
+                </Stack>
+              ))}
+            </SimpleGrid>
+
+            {/* Mobile: the same links in an accordion */}
+            <Accordion allowToggle display={["block", "block", "block", "none"]}>
+              {linkGroups.map((group) => (
+                <AccordionItem key={group.title} borderColor="whiteAlpha.300">
+                  <AccordionButton px={0} py={4} _hover={{ bg: "transparent" }}>
+                    <Box as="span" flex="1" textAlign="left" fontWeight={600}>
+                      {group.title}
+                    </Box>
+                    <AccordionIcon />
+                  </AccordionButton>
+                  <AccordionPanel px={0} pb={4}>
+                    <Stack spacing={2.5}>
+                      {group.links.map((link) => (
+                        <FooterLink key={link.label} {...link} />
+                      ))}
+                    </Stack>
+                  </AccordionPanel>
+                </AccordionItem>
+              ))}
+            </Accordion>
+
+            <Stack spacing={8}>
+              <Heading size="lg" fontWeight={500} lineHeight="1.3">
+                Beauty that feels
+                <br />
+                like <Text as="span" color="brand.300">you</Text>.
+              </Heading>
+              <Newsletter />
+              <Flex align="center" gap={2} fontSize="sm" color="gray.400">
+                <Icon as={PiGlobeLight} boxSize={5} />
+                United States · English
+              </Flex>
+            </Stack>
+          </SimpleGrid>
+
+          <Divider borderColor="whiteAlpha.300" my={8} />
 
           <Flex
-            justifyContent={["center", "center", "center", "end"]}
-            gap={"12px"}
+            direction={["column-reverse", "column-reverse", "row"]}
+            justify="space-between"
+            align={["start", "start", "center"]}
+            gap={5}
           >
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/instagram-ko.svg" />
+            <Box fontSize="xs" color="gray.400">
+              <Text>© {year} AuraHaus. All rights reserved.</Text>
+              <Flex gap={4} mt={2} wrap="wrap">
+                <Text>Privacy Policy</Text>
+                <Text>Terms of Use</Text>
+                <Text>Accessibility</Text>
+                <Text>Sitemap</Text>
+              </Flex>
             </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/facebook-ko.svg" />
-            </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/twitter-ko.svg" />
-            </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/youtube-ko.svg" />
-            </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/pinterest-ko.svg" />
-            </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/snapchat-ko.svg" />
-            </Box>
-            <Box>
-              <Img src="https://www.sephora.com/img/ufe/icons/tiktok-ko.svg" />
-            </Box>
+
+            <Flex gap={1}>
+              {socials.map((social) => (
+                <IconButton
+                  key={social.label}
+                  aria-label={social.label}
+                  icon={<social.icon />}
+                  variant="ghost"
+                  color="gray.300"
+                  _hover={{ color: "white", bg: "whiteAlpha.200" }}
+                />
+              ))}
+            </Flex>
           </Flex>
-        </SimpleGrid>
-      </SimpleGrid>
-    </footer>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

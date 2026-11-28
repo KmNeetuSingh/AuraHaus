@@ -1,7 +1,8 @@
-import { Box, Button, Img, SimpleGrid, Text } from "@chakra-ui/react";
+import { Box, Img, SimpleGrid, Text } from "@chakra-ui/react";
 import Slider from "react-slick";
 import slides from "../../Utils/Homepage/Slider3";
 import { useNavigate } from "react-router-dom";
+import { categoryLink } from "../../Utils/format";
 import { FaArrowRight, FaArrowLeft } from "react-icons/fa";
 
 const Slider3 = () => {
@@ -96,10 +97,8 @@ const Slider3 = () => {
     ],
   };
 
-  const handleClick = (elem) => {
-    const category = elem;
-    handleNavigation(`/products`);
-    handleNavigation(`/products?category=${category.replace(" & ", "%20%26%20")}`);
+  const handleClick = (category) => {
+    handleNavigation(categoryLink(category));
   };
 
   const ImgBox = ({ src, category }) => {

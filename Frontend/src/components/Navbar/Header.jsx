@@ -1,22 +1,28 @@
-import { Box, Text, Flex } from "@chakra-ui/react";
+import { Box, Text } from "@chakra-ui/react";
+import { Link as RouterLink } from "react-router-dom";
 
+// Promo strip above the navbar
 const Header = () => {
   return (
     <Box
-      p={["10px", "12px", "16px", "18px"]}
-      bg="lightblue"
-      color="black"
-      fontSize={["12px", "14px", "16px", "18px"]}
-      fontWeight={700}
-      cursor="pointer"
+      as={RouterLink}
+      to="/products"
+      display="block"
+      bgGradient="linear(to-r, brand.800, brand.600, brand.800)"
+      color="white"
       textAlign="center"
+      px={4}
+      py={[2, 2.5]}
+      fontSize={["xs", "sm"]}
+      _hover={{ textDecoration: "none", opacity: 0.95 }}
     >
       <Text>
-        <Text as="span" fontWeight="bold">
-          Cyber Monday 30% Off Peter Thomas Roth & Youth to the People{" "}
+        <Text as="span" fontWeight={700}>
+          Free standard shipping for members
         </Text>
-        <Text as="span" fontWeight="400">
-          Today
+        <Text as="span" opacity={0.85}>
+          {" "}
+          · New arrivals every week. Shop now ›
         </Text>
       </Text>
     </Box>

@@ -2,19 +2,14 @@ const ProductModel = require("../../models/product.model");
 
 const productCategories = async (_, res) => {
   try {
-    const products = await ProductModel.find();
-    let categories = [];
-    let tags = [];
+    // distinct() flattens array fields, so tags come back as a de-duplicated list of strings
+    // (previously whole tag arrays were pushed into a Set, which never de-duplicated them)
+    const [categories, tags] = await Promise.all([
+      ProductModel.distinct("category"),
+      ProductModel.distinct("tags"),
+    ]);
 
-    products.forEach((product) => {
-      categories.push(product.category);
-      tags.push(product.tags);
-    });
-
-    categories = [...new Set(categories)];
-    tags = [...new Set(tags)];
-
-    res.status(200).send({ categories, tags });
+    res.status(200).send({ categories: categories.sort(), tags });
   } catch (error) {
     res.status(500).send({ message: error.message });
   }

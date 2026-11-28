@@ -8,7 +8,7 @@ const userRegistration = async (req, res) => {
     const existingUser = await UserModel.findOne({ email });
 
     if (existingUser) {
-      return res.status(401).send({ message: "User already Exists." });
+      return res.status(409).send({ message: "An account with this email already exists." });
     }
 
     if (!password) {

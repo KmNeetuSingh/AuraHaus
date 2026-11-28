@@ -1,7 +1,7 @@
 const card = [
   {
     img: "https://www.sephora.com/contentimages/homepage/041624/cleanplanet.JPG?imwidth=48",
-    title: "Clean + Planet Aware at Sephora",
+    title: "Clean + Planet Aware",
     category: "Skincare",
   },
   {

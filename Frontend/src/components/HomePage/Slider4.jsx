@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Box, Img, SimpleGrid, Text, Button } from "@chakra-ui/react";
 import Slider from "react-slick";
 import slides from "../../Utils/Homepage/Slider4"; // The JSON array provided
@@ -143,8 +143,8 @@ const Slider4 = () => {
               </Text>
               <Button
                 mt="10px"
-                color="black"
-                _hover={{ bg: "black.700" }}
+                variant="secondary"
+                size="sm"
                 onClick={() => handleNavigation(elem.category)}
               >
                 Shop Now

@@ -1,17 +1,21 @@
 const ProductModel = require("../../models/product.model");
 
+// User input goes into a RegExp, so escape it: searching for "(" used to crash the query
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const productGet = async (req, res) => {
-  const search = req.query.search;
-  const category = req.query.category;
+  const search = req.query.search?.trim();
+  const category = req.query.category?.trim();
 
   let query = {};
 
   if (search) {
+    const pattern = { $regex: escapeRegex(search), $options: "i" };
     query.$or = [
-      { tags: { $regex: search, $options: "i" } },
-      { category: { $regex: search, $options: "i" } },
-      { title: { $regex: search, $options: "i" } },
-      { description: { $regex: search, $options: "i" } },
+      { tags: pattern },
+      { category: pattern },
+      { title: pattern },
+      { description: pattern },
     ];
   }
 
@@ -20,7 +24,6 @@ const productGet = async (req, res) => {
   }
 
   try {
-
     const products = await ProductModel.find(query);
 
     res.status(200).send({

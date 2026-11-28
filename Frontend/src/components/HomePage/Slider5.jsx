@@ -2,10 +2,15 @@ import { Box, Button, Img, SimpleGrid, Text } from "@chakra-ui/react";
 import Slider from "react-slick";
 import slides from "../../Utils/Homepage/Slider5";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { useAuthModal } from "../Auth/authModalContext";
+import { categoryLink } from "../../Utils/format";
 import { FaArrowRight, FaArrowLeft } from "react-icons/fa";
 
 const Slider5 = () => {
   const handleNavigation = useNavigate();
+  const { isLogin } = useSelector((state) => state.loginState);
+  const { openLogin } = useAuthModal();
 
   // Custom Next Arrow
   function SampleNextArrow(props) {
@@ -96,12 +101,8 @@ const Slider5 = () => {
     ],
   };
 
-  const handleClick = (elem) => {
-    const category = elem;
-    handleNavigation(`/products`);
-    handleNavigation(
-      `/products?category=${category.replace(" & ", "%20%26%20")}`
-    );
+  const handleClick = (category) => {
+    handleNavigation(categoryLink(category));
   };
 
   const ImgBox = ({ src, category }) => {
@@ -118,7 +119,7 @@ const Slider5 = () => {
   return (
     <Box p={["4", "6", "12", "16"]} pt={[6, 6, 6, 6]} pb={[12, 12, 12, 12]}>
       <Text fontWeight={650} fontSize={["20px", "25px", "30px", "35px"]}>
-        Beauty Insider Rewards
+        AuraHaus Rewards
       </Text>
 
       <Box
@@ -191,9 +192,10 @@ const Slider5 = () => {
                   color="white"
                   _hover={{ backgroundColor: "gray.800" }}
                   size="sm"
-                  onClick={() => handleNavigation("/signin")}
+                  // "/signin" is not a route, so this used to open a blank page
+                  onClick={() => (isLogin ? handleClick(elem.category) : openLogin())}
                 >
-                  Sign In to Access
+                  {isLogin ? "Shop Now" : "Sign In to Access"}
                 </Button>
               </SimpleGrid>
             </SimpleGrid>

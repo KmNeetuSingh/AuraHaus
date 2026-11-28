@@ -1,177 +1,249 @@
+import { useEffect, useMemo, useState } from "react";
 import {
   Box,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
   Button,
   Flex,
-  Img,
+  Heading,
   Select,
   SimpleGrid,
-  Spinner,
+  Stack,
   Text,
 } from "@chakra-ui/react";
-import axios from "axios";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { IS_LOADING, NO_LOADING, ERROR } from "../Redux/Loading/actionTypes";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
+import { PiMagnifyingGlassLight, PiWarningCircleLight } from "react-icons/pi";
+import { api } from "../Utils/api";
+import { categoryLabel } from "../Utils/categories";
+import ProductCard, { ProductCardSkeleton } from "../components/ProductCard";
+import EmptyState from "../components/EmptyState";
+import { useAddToCart } from "../hooks/useAddToCart";
+
+const SORTERS = {
+  featured: null,
+  "price-asc": (a, b) => Number(a.price) - Number(b.price),
+  "price-desc": (a, b) => Number(b.price) - Number(a.price),
+  "name-asc": (a, b) => a.title.localeCompare(b.title),
+};
 
 const Products = () => {
-  const [data, setData] = useState([]);
-  const [sortedData, setSortedData] = useState([]);
+  // Read filters from the URL with the router, so links, back/forward and refresh all work
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get("category") || "";
+  const search = searchParams.get("search") || "";
+  const sort = SORTERS[searchParams.get("sort")] !== undefined ? searchParams.get("sort") : "featured";
 
-  const params = new URLSearchParams(window.location.search);
-  const category = params.get("category");
-
-  const dispatch = useDispatch();
-  const { loading, error } = useSelector((state) => state.loading);
-  const navigate = useNavigate();
-
-  const fetchData = async () => {
-    try {
-      dispatch({ type: IS_LOADING });
-
-      const resp = await axios.get(
-        `${import.meta.env.VITE_API_URL}/product?category=${category}`
-      );
-      console.log(resp.data);
-      setData(resp.data.data);
-      setSortedData(resp.data.data);
-
-      dispatch({ type: NO_LOADING });
-    } catch (error) {
-      console.log("Error in Fetching");
-      dispatch({ type: ERROR });
-    }
-  };
+  const [products, setProducts] = useState([]);
+  const [status, setStatus] = useState("loading"); // loading | success | error
+  const [categories, setCategories] = useState([]);
+  const [retryKey, setRetryKey] = useState(0);
+  const { add, pendingId } = useAddToCart();
 
   useEffect(() => {
-    fetchData();
-  }, [category]);
-
-  useEffect(() => {
-    window.scroll({
-      top: 0,
-      behavior: "instant",
-    });
+    api
+      .get("/product/categories")
+      .then(({ data }) => setCategories(data.categories || []))
+      .catch(() => setCategories([]));
   }, []);
 
-  const handleClick = (id) => {
-    navigate(`/products/${id}`);
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+
+    // Only send filters that are set. The old code sent "category=null", which matched nothing.
+    const params = {};
+    if (category) params.category = category;
+    if (search) params.search = search;
+
+    api
+      .get("/product", { params })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setProducts(data.data || []);
+        setStatus("success");
+      })
+      .catch(() => !cancelled && setStatus("error"));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [category, search, retryKey]);
+
+  const sortedProducts = useMemo(() => {
+    const compare = SORTERS[sort];
+    return compare ? [...products].sort(compare) : products;
+  }, [products, sort]);
+
+  const updateParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next);
   };
 
-  const handleChange = (e) => {
-    const value = e.target.value;
-    if (value === "ltoh") {
-      const sorted = [...data].sort(
-        (a, b) => Number(a.price) - Number(b.price)
-      );
-      setSortedData(sorted);
-    } else if (value === "htol") {
-      const sorted = [...data].sort(
-        (a, b) => Number(b.price) - Number(a.price)
-      );
-      setSortedData(sorted);
-    }
+  const selectCategory = (value) => {
+    const next = new URLSearchParams();
+    if (value) next.set("category", value);
+    if (sort !== "featured") next.set("sort", sort);
+    setSearchParams(next);
   };
+
+  const title = search ? `Results for “${search}”` : categoryLabel(category) || "All Products";
 
   return (
-    <Box>
-      <Navbar />
+    <Box maxW="1400px" mx="auto" px={[4, 6, 10]} py={[6, 8]}>
+      <Breadcrumb fontSize="sm" color="gray.500" mb={3}>
+        <BreadcrumbItem>
+          <BreadcrumbLink as={RouterLink} to="/">
+            Home
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbItem isCurrentPage={!category && !search}>
+          <BreadcrumbLink as={RouterLink} to="/products">
+            Shop
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        {(category || search) && (
+          <BreadcrumbItem isCurrentPage>
+            <BreadcrumbLink>{search ? "Search" : categoryLabel(category)}</BreadcrumbLink>
+          </BreadcrumbItem>
+        )}
+      </Breadcrumb>
 
-      <Text fontWeight={700} fontSize={"24px"} p={[5, 5, 10, 10]}>
-        Products
-      </Text>
+      <Flex
+        justify="space-between"
+        align={["start", "end"]}
+        direction={["column", "row"]}
+        gap={4}
+        mb={6}
+      >
+        <Box>
+          <Heading size="xl">{title}</Heading>
+          {status === "success" && (
+            <Text color="gray.600" mt={1}>
+              {products.length} {products.length === 1 ? "product" : "products"}
+            </Text>
+          )}
+        </Box>
 
-      <SimpleGrid gridTemplateColumns={["1fr", "1fr", "1fr 2fr", ".7fr 3fr"]}>
-        <SimpleGrid mb={5} p={10} alignContent={"start"}>
-          <Text
-            fontSize={"12px"}
-            fontWeight={400}
-            color={"rgb(102, 102, 102)"}
-            mb={"20px"}
-          >
-            Filters
+        <Flex align="center" gap={2}>
+          <Text as="label" htmlFor="sort" fontSize="sm" color="gray.600" whiteSpace="nowrap">
+            Sort by
           </Text>
           <Select
-            variant="outline"
-            placeholder="Choose"
-            outline={"1px solid rgba(0,0,0,0.4)"}
-            borderRadius={"none"}
-            cursor={"pointer"}
-            onChange={handleChange}
+            id="sort"
+            size="sm"
+            borderRadius="md"
+            w="190px"
+            value={sort}
+            onChange={(e) => updateParam("sort", e.target.value === "featured" ? "" : e.target.value)}
           >
-            <option value="ltoh">Price: Low To High</option>
-            <option value="htol">Price: High To Low</option>
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
           </Select>
+        </Flex>
+      </Flex>
 
-          <Box
-            m={"auto"}
-            mt={"20px"}
-            display={["none", "none", "block", "block"]}
+      <Flex gap={[6, 6, 10]} direction={["column", "column", "row"]} align="start">
+        {/* Category filter: a sidebar on desktop, a row of chips that scrolls sideways on mobile */}
+        <Stack
+          as="nav"
+          aria-label="Categories"
+          direction={["row", "row", "column"]}
+          spacing={[2, 2, 1]}
+          w={["100%", "100%", "220px"]}
+          flexShrink={0}
+          overflowX={["auto", "auto", "visible"]}
+          pb={[2, 2, 0]}
+          position={["static", "static", "sticky"]}
+          top={4}
+        >
+          <Text
+            display={["none", "none", "block"]}
+            fontSize="xs"
+            fontWeight={700}
+            textTransform="uppercase"
+            letterSpacing="wider"
+            color="gray.500"
+            mb={2}
           >
-            <Img src="https://prodeastusmappscreative.azureedge.net/prmt/9bcdeea58492fdde5866969beb04bbf4" />
-          </Box>
-        </SimpleGrid>
+            Categories
+          </Text>
+          {["", ...categories].map((value) => {
+            const isActive = !search && value === category;
+            return (
+              <Button
+                key={value || "all"}
+                size="sm"
+                flexShrink={0}
+                justifyContent={["center", "center", "flex-start"]}
+                variant={isActive ? "primary" : "ghost"}
+                fontWeight={isActive ? 600 : 500}
+                borderRadius={["full", "full", "md"]}
+                border={["1px solid", "1px solid", "none"]}
+                borderColor="gray.200"
+                onClick={() => selectCategory(value)}
+              >
+                {value ? categoryLabel(value) : "All Products"}
+              </Button>
+            );
+          })}
+        </Stack>
 
-        {loading ? (
-          <Flex justifyContent="center" alignItems="center" minH="20vh">
-            <Img
-              src="https://www.sephora.com/img/ufe/loader.gif"
-              alt={<Spinner />}
-            />
-          </Flex>
-        ) : (
-          <SimpleGrid
-            gridTemplateColumns={[
-              "repeat(2,1fr)",
-              "repeat(2,1fr)",
-              "repeat(3,1fr)",
-              "repeat(4,1fr)",
-            ]}
-            p={[5, 5, 8, 20]}
-            pt={[2, 2, 2, 2]}
-            gap={12}
-            alignItems={"end"}
-          >
-            {(sortedData.length ? sortedData : data)?.map((elem) => (
-              <SimpleGrid cursor={"pointer"} key={elem._id}>
-                <Box>
-                  <Img src={elem.images[0]} alt="Image" />
-                </Box>
-                <Text mt={8} fontWeight={700} fontSize={"12px"}>
-                  {elem.title}
-                </Text>
-                <Text
-                  mb={2}
-                  fontWeight={400}
-                  fontSize={["13px", "13px", "14px", "14px"]}
-                  _hover={{ textDecoration: "underline" }}
-                  overflow={"hidden"}
-                  h={"40px"}
-                  onClick={() => handleClick(elem._id)}
-                >
-                  {elem.description}
-                </Text>
-                <Text fontWeight={700} fontSize={"16px"}>
-                  ${elem.price}
-                </Text>
-                <Button
-                  _hover={{ color: "white" }}
-                  mt={"12px"}
-                  bgColor={"black"}
-                  color={"white"}
-                  onClick={() => handleClick(elem._id)}
-                >
-                  Add
-                </Button>
-              </SimpleGrid>
-            ))}
-          </SimpleGrid>
-        )}
-      </SimpleGrid>
+        <Box flex="1" w="100%">
+          {status === "loading" && (
+            <SimpleGrid columns={[2, 2, 3, 4]} spacing={[3, 4, 6]}>
+              {Array.from({ length: 8 }, (_, i) => (
+                <ProductCardSkeleton key={i} />
+              ))}
+            </SimpleGrid>
+          )}
 
-      <Footer />
+          {status === "error" && (
+            <EmptyState
+              icon={PiWarningCircleLight}
+              title="We couldn't load products"
+              description="The server may be waking up. This can take a few seconds on the first visit."
+            >
+              <Button variant="primary" onClick={() => setRetryKey((k) => k + 1)}>
+                Try Again
+              </Button>
+            </EmptyState>
+          )}
+
+          {status === "success" && products.length === 0 && (
+            <EmptyState
+              icon={PiMagnifyingGlassLight}
+              title="No products found"
+              description={
+                search
+                  ? `Nothing matches “${search}”. Try a different word or browse a category.`
+                  : "There are no products in this category yet."
+              }
+            >
+              <Button variant="primary" onClick={() => setSearchParams({})}>
+                View All Products
+              </Button>
+            </EmptyState>
+          )}
+
+          {status === "success" && products.length > 0 && (
+            <SimpleGrid columns={[2, 2, 3, 4]} spacing={[3, 4, 6]}>
+              {sortedProducts.map((product) => (
+                <ProductCard
+                  key={product._id}
+                  product={product}
+                  onAdd={add}
+                  isAdding={pendingId === product._id}
+                />
+              ))}
+            </SimpleGrid>
+          )}
+        </Box>
+      </Flex>
     </Box>
   );
 };

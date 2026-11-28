@@ -1,29 +1,59 @@
-import axios from "axios";
-import { CARTITEMS } from "./actionTypes";
-import { IS_LOADING, NO_LOADING, ERROR } from "../Loading/actionTypes";
+import { api, clearUser, getToken } from "../../Utils/api";
+import { LOGOUT } from "../Login/actionTypes";
+import {
+  CARTITEMS,
+  CART_FAILURE,
+  CART_REMOVE_ITEM,
+  CART_REQUEST,
+  CART_RESET,
+  CART_SET_QUANTITY,
+} from "./actionTypes";
 
-export const getCartItems = async (dispatch) => {
-  const API_URL = `${import.meta.env.VITE_API_URL}/cart`;
-  dispatch({ type: IS_LOADING });
-
-  try {
-    const { token } = JSON.parse(localStorage.getItem("user"));
-    if (!token) {
-      console.error("Token not found");
-      dispatch({ type: ERROR });
+// silent: refresh without showing the loading state (e.g. updating the basket badge)
+export const getCartItems =
+  ({ silent = false } = {}) =>
+  async (dispatch) => {
+    if (!getToken()) {
+      dispatch({ type: CART_RESET });
       return;
     }
 
-    const response = await axios.get(API_URL, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    if (!silent) dispatch({ type: CART_REQUEST });
 
-    dispatch({ type: CARTITEMS, payload: response.data.items });
-    dispatch({ type: NO_LOADING });
-  } catch (error) {
-    console.log(error);
-    dispatch({ type: ERROR });
-  }
+    try {
+      const { data } = await api.get("/cart");
+      dispatch({ type: CARTITEMS, payload: data.items || [] });
+    } catch (error) {
+      dispatch({ type: CART_FAILURE });
+
+      // Expired or invalid token: sign the user out instead of leaving a broken session
+      if (error.response?.status === 401) {
+        clearUser();
+        dispatch({ type: LOGOUT });
+        dispatch({ type: CART_RESET });
+      }
+    }
+  };
+
+// The thunks below throw on failure so the caller can show a toast
+export const addToCart = (productId, quantity = 1) => async (dispatch) => {
+  await api.post(`/cart/add/${productId}`, { quantity });
+  await dispatch(getCartItems({ silent: true }));
+};
+
+export const updateCartQuantity = (productId, quantity) => async (dispatch) => {
+  await api.patch(`/cart/update/${productId}`, { quantity });
+  dispatch({ type: CART_SET_QUANTITY, payload: { productId, quantity } });
+};
+
+export const removeFromCart = (productId) => async (dispatch) => {
+  await api.delete(`/cart/remove/${productId}`);
+  dispatch({ type: CART_REMOVE_ITEM, payload: productId });
+};
+
+export const clearCart = (items) => async (dispatch) => {
+  await Promise.all(
+    items.map((item) => api.delete(`/cart/remove/${item.productId}`))
+  );
+  dispatch({ type: CARTITEMS, payload: [] });
 };

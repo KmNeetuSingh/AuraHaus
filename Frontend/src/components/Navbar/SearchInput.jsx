@@ -1,132 +1,212 @@
-import axios from "axios";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Input, List, ListItem, IconButton, Flex } from "@chakra-ui/react";
-import { FaTimes, FaSearch } from "react-icons/fa";
+import {
+  Box,
+  Flex,
+  IconButton,
+  Image,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  InputRightElement,
+  Spinner,
+  Text,
+  useOutsideClick,
+} from "@chakra-ui/react";
+import { PiMagnifyingGlassLight, PiXBold } from "react-icons/pi";
+import { api } from "../../Utils/api";
+import { formatPrice } from "../../Utils/format";
+import { categoryLabel } from "../../Utils/categories";
+
+const MAX_SUGGESTIONS = 6;
 
 const useDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
   useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => {
-      clearTimeout(handler);
-    };
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
   }, [value, delay]);
   return debouncedValue;
 };
 
 function SearchInput() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isTrue, setIsTrue] = useState(false);
-  const [cross, setCross] = useState(false);
-  const debouncedInputValue = useDebounce(searchTerm, 500);
-  const [data, setData] = useState([]);
-  const handleNavigation = useNavigate();
+  const [term, setTerm] = useState("");
+  const [results, setResults] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+  const navigate = useNavigate();
 
-  const fetchingSearchedData = async () => {
-    try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_API_URL}/product?search=${searchTerm}`
-      );
-      setData(response.data.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  const query = term.trim();
+  const debouncedQuery = useDebounce(query, 300);
 
-  const handleSearchNavigation = (id) => {
-    handleNavigation(`/products/${id}`);
-    setIsTrue(false);
-    setCross(true);
-  };
+  // Close the dropdown on a click outside it; it used to stay open
+  useOutsideClick({ ref: containerRef, handler: () => setIsOpen(false) });
 
   useEffect(() => {
-    if (debouncedInputValue && searchTerm?.length) {
-      fetchingSearchedData();
+    if (!debouncedQuery) {
+      setResults([]);
+      setIsLoading(false);
+      return;
     }
 
-    if (searchTerm === "") {
-      setIsTrue(false);
-    }
-  }, [debouncedInputValue]);
+    let cancelled = false;
+    setIsLoading(true);
+
+    // params are URL-encoded, so searches like "lip & cheek" work
+    api
+      .get("/product", { params: { search: debouncedQuery } })
+      .then(({ data }) => !cancelled && setResults(data.data || []))
+      .catch(() => !cancelled && setResults([]))
+      .finally(() => !cancelled && setIsLoading(false));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery]);
+
+  // Still typing, or waiting for the response: don't flash "No results"
+  const isSearching = isLoading || query !== debouncedQuery;
+
+  const goToProduct = (id) => {
+    setIsOpen(false);
+    setTerm("");
+    navigate(`/products/${id}`);
+  };
+
+  const goToResults = () => {
+    if (!query) return;
+    setIsOpen(false);
+    navigate(`/products?search=${encodeURIComponent(query)}`);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") goToResults();
+    if (e.key === "Escape") setIsOpen(false);
+  };
+
+  const showDropdown = isOpen && query.length > 0;
 
   return (
-    <Box>
-      <Flex
-        bg="white"
-        w="full"
-        p={1}
-        alignItems="center"
-        rounded="3xl"
-        className="double-width"
-      >
+    <Box ref={containerRef} position="relative" w="100%" role="search">
+      <InputGroup size="md">
+        <InputLeftElement pointerEvents="none" color="gray.500">
+          <PiMagnifyingGlassLight size={20} />
+        </InputLeftElement>
         <Input
-          type="text"
-          value={searchTerm}
+          type="search"
+          value={term}
           onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setIsTrue(true);
-            setCross(true);
+            setTerm(e.target.value);
+            setIsOpen(true);
           }}
-          placeholder="Search"
-          fontWeight={550}
-          borderRadius={"20px"}
+          onFocus={() => setIsOpen(true)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search makeup, skincare, fragrance…"
+          aria-label="Search products"
+          borderRadius="full"
+          bg="gray.50"
+          borderColor="gray.200"
+          _hover={{ borderColor: "gray.300" }}
+          _focus={{ bg: "white" }}
+          sx={{ "&::-webkit-search-cancel-button": { display: "none" } }}
         />
-      </Flex>
+        {term && (
+          <InputRightElement>
+            <IconButton
+              size="xs"
+              variant="ghost"
+              aria-label="Clear search"
+              icon={<PiXBold />}
+              onClick={() => {
+                setTerm("");
+                setResults([]);
+              }}
+            />
+          </InputRightElement>
+        )}
+      </InputGroup>
 
-      {data.length && isTrue ? (
-        <List
-          zIndex={10}
+      {showDropdown && (
+        <Box
           position="absolute"
-          w={["80%", "600px"]}
-          maxH="80"
-          rounded="3xl"
-          ml={5}
+          top="calc(100% + 8px)"
+          left={0}
+          right={0}
+          zIndex="dropdown"
           bg="white"
-          overflow="auto"
-          mt={2}
+          borderRadius="xl"
+          boxShadow="xl"
+          border="1px solid"
+          borderColor="gray.100"
+          overflow="hidden"
         >
-          {data?.length ? (
-            data?.map((result) => (
-              <ListItem
-                p={2}
-                borderBottom="1px"
-                borderColor="gray.200"
-                display="flex"
-                justifyContent="space-between"
-                color="black"
-                cursor="pointer"
-                _hover={{ bg: "gray.100" }}
-                key={result._id}
-                onClick={() => handleSearchNavigation(result._id)}
-              >
-                {result.title}
-              </ListItem>
-            ))
+          {isSearching && results.length === 0 ? (
+            <Flex align="center" gap={3} p={4} color="gray.600" fontSize="sm">
+              <Spinner size="sm" color="brand.500" /> Searching…
+            </Flex>
+          ) : results.length === 0 ? (
+            <Box p={4} fontSize="sm" color="gray.600">
+              No products match “{query}”.
+            </Box>
           ) : (
-            <ListItem>No Data Found</ListItem>
+            <>
+              <Box as="ul" listStyleType="none" maxH="360px" overflowY="auto">
+                {results.slice(0, MAX_SUGGESTIONS).map((product) => (
+                  <Flex
+                    as="li"
+                    key={product._id}
+                    align="center"
+                    gap={3}
+                    px={4}
+                    py={2.5}
+                    cursor="pointer"
+                    _hover={{ bg: "gray.50" }}
+                    onClick={() => goToProduct(product._id)}
+                  >
+                    <Image
+                      src={product.images?.[0]}
+                      alt=""
+                      boxSize="44px"
+                      objectFit="contain"
+                      bg="gray.50"
+                      borderRadius="md"
+                      flexShrink={0}
+                    />
+                    <Box flex="1" minW={0}>
+                      <Text fontSize="sm" fontWeight={500} noOfLines={1}>
+                        {product.title}
+                      </Text>
+                      <Text fontSize="xs" color="gray.500">
+                        {categoryLabel(product.category)}
+                      </Text>
+                    </Box>
+                    <Text fontSize="sm" fontWeight={600}>
+                      {formatPrice(product.price)}
+                    </Text>
+                  </Flex>
+                ))}
+              </Box>
+              <Box
+                as="button"
+                type="button"
+                w="100%"
+                textAlign="left"
+                px={4}
+                py={3}
+                fontSize="sm"
+                fontWeight={600}
+                color="brand.600"
+                borderTop="1px solid"
+                borderColor="gray.100"
+                _hover={{ bg: "brand.50" }}
+                onClick={goToResults}
+              >
+                See all {results.length} {results.length === 1 ? "result" : "results"} for “{query}” →
+              </Box>
+            </>
           )}
-        </List>
-      ) : (
-        isTrue && (
-          <Box
-            zIndex={10}
-            position="absolute"
-            w="700px"
-            maxH="80"
-            rounded="3xl"
-            ml={5}
-            color="black"
-            p={5}
-            bg="white"
-            overflow="auto"
-            mt={2}
-          >
-            No Data Found
-          </Box>
-        )
+        </Box>
       )}
     </Box>
   );

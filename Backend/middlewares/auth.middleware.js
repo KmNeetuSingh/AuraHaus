@@ -1,12 +1,11 @@
-const jwt = require('jsonwebtoken')
-require('dotenv').config()
-
+const jwt = require("jsonwebtoken");
+require("dotenv").config();
 
 const userAuth = async (req, res, next) => {
   const token = req.headers.authorization?.split(" ")[1];
 
   if (!token) {
-    return res.status(401).send({ message: "Token not provided" });
+    return res.status(401).send({ message: "Please sign in to continue." });
   }
 
   try {
@@ -16,7 +15,9 @@ const userAuth = async (req, res, next) => {
 
     next();
   } catch (error) {
-    res.status(500).send({ message: error.message });
+    // A bad or expired token is an auth problem, not a server error,
+    // so the frontend can tell the user to sign in again.
+    res.status(401).send({ message: "Your session has expired. Please sign in again." });
   }
 };
 

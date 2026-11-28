@@ -26,7 +26,7 @@ const card = [
   },
   {
     img: "https://www.sephora.com/contentimages/homepage/060222/Homepage/RWD/CategoryTiles/homepage_featured_category_tile_samples_32_us_ca_rwd_slice.png?imwidth=106",
-    title: "Sephora Collection",
+    title: "AuraHaus Collection",
     category: "Makeup",
   },
   {

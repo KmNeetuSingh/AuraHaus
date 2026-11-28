@@ -40,7 +40,7 @@ const slides = [
     category: "Skincare",
   },
   {
-    title: "Kosas Sephora",
+    title: "Kosas",
     image: "https://www.sephora.com/productimages/sku/s2795060-main-zoom.jpg?imwidth=122",
     price: "$24.00",
     description: "Soulgaze",
@@ -64,7 +64,7 @@ const slides = [
     category: "Skincare",
   },
   {
-    title: "SEPHORA ",
+    title: "AuraHaus Collection",
     image: "https://www.sephora.com/productimages/sku/s2759959-main-zoom.jpg?imwidth=122",
     price: "$20.00",
     description: "Hydrating Cica  ",
