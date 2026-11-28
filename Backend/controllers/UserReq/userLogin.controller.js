@@ -12,27 +12,27 @@ const userLogin = async (req, res) => {
     if (!user) {
       return res.status(401).send({ message: `Wrong Email, Register first` });
     }
-    bcrypt.compare(password, user.password, async (err, result) => {
-      if (err) {
-        return res
-          .status(500)
-          .send({ message: `Error in Comparing password: ${err.message}` });
-      }
+    const match = await bcrypt.compare(password || "", user.password);
 
-      if (result) {
-        const token = jwt.sign(
-          {
-            username: user.username,
-            email: user.email,
-            phone: user.phone,
-            userID: user._id,
-          },
-          process.env.JWT_SECRET
-        );
+    // A wrong password used to get no reply at all, so the request hung
+    if (!match) {
+      return res.status(401).send({ message: "Wrong password, please try again" });
+    }
 
-        res.status(200).send({ message: "Login successful", "token": token, user });
-      }
-    });
+    const token = jwt.sign(
+      {
+        username: user.username,
+        email: user.email,
+        phone: user.phone,
+        userID: user._id,
+      },
+      process.env.JWT_SECRET
+    );
+
+    // Never send the password hash back to the browser
+    const { password: _hash, ...safeUser } = user.toObject();
+
+    res.status(200).send({ message: "Login successful", "token": token, user: safeUser });
   } catch (error) {
     res.status(500).send({ message: `Wrong Credentials: ${error.message}` });
   }

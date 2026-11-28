@@ -1,5 +1,6 @@
 const cors = require('cors')
 const express = require("express");
+const mongoose = require("mongoose");
 require("dotenv").config();
 PORT = process.env.PORT || 5000;
 const connection = require("./config/db");
@@ -16,7 +17,8 @@ server.use("/product", productRouter);
 server.use('/cart', cartRouter)
 
 server.get("/health", (_, res) => {
-  res.status(200).send("Health check done, Server is Running.");
+  const db = mongoose.connection.readyState === 1 ? "connected" : "not connected";
+  res.status(200).send(`Health check done, Server is Running. Database: ${db}.`);
 });
 
 server.listen(PORT, async () => {

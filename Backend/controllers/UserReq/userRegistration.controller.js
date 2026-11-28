@@ -11,25 +11,29 @@ const userRegistration = async (req, res) => {
       return res.status(401).send({ message: "User already Exists." });
     }
 
-    bcrypt.hash(password, 2, async (err, hash) => {
-      if (err) {
-        return res.status(500).send("Error in hashing password.");
-      }
+    if (!password) {
+      return res.status(400).send({ message: "Password is required." });
+    }
 
-      const newUser = new UserModel({
-        username,
-        email,
-        password: hash,
-        phone,
-        ZIP,
-      });
+    // Awaited so a failed save returns an error instead of crashing the server
+    const hash = await bcrypt.hash(password, 10);
 
-      await newUser.save();
+    const newUser = new UserModel({
+      username,
+      email,
+      password: hash,
+      phone,
+      ZIP,
+    });
 
-      res.status(201).send({
-        message: `Congratulations ${username} you are registered`,
-        "User": newUser,
-      });
+    await newUser.save();
+
+    // Never send the password hash back to the browser
+    const { password: _hash, ...safeUser } = newUser.toObject();
+
+    res.status(201).send({
+      message: `Congratulations ${username} you are registered`,
+      "User": safeUser,
     });
   } catch (error) {
     res
