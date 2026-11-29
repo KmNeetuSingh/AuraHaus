@@ -24,8 +24,15 @@ server.get("/health", (_, res) => {
   const connected = mongoose.connection.readyState === 1;
   const db = connected
     ? "connected"
-    : `not connected (${dbState.lastError || "connecting..."})`;
-  res.status(200).send(`Health check done, Server is Running. Database: ${db}.`);
+    : `not connected (${dbState.lastError || "connecting..."}), ${dbState.attempts} attempt(s)`;
+  // The start time shows whether the host restarted and picked up a changed MONGO_URL
+  const minutes = Math.round((Date.now() - dbState.startedAt) / 60000);
+  res
+    .status(200)
+    .send(
+      `Health check done, Server is Running. Database: ${db}. ` +
+        `Server started ${minutes} min ago (${dbState.startedAt.toISOString()}).`
+    );
 });
 
 server.listen(PORT, () => {

@@ -12,21 +12,32 @@ if (!process.env.MONGO_URL) {
 const RETRY_DELAY_MS = 10000;
 
 // Shared with /health so the cause of a failure is visible without opening the server logs
-const dbState = { lastError: null, attempts: 0 };
+const dbState = { lastError: null, attempts: 0, startedAt: new Date() };
 
-// Turn a driver error into a short hint that is safe to show publicly
-// (no username, password or hostname). The full error goes to the server logs.
-const describeError = (error) => {
+const hint = (error) => {
   const text = `${error.name} ${error.message}`;
+  if (/<[^>]*>/.test(process.env.MONGO_URL))
+    return "MONGO_URL still contains a placeholder such as <password> or <cluster>: replace it with your real value from MongoDB Atlas";
   if (/bad auth|authentication failed/i.test(text))
     return "authentication failed: check the username and password in MONGO_URL";
-  if (/ENOTFOUND|querySrv|EAI_AGAIN/i.test(text))
-    return "database host not found: check the cluster address in MONGO_URL";
-  if (/MongoParseError|Invalid scheme|Invalid connection string|URI/i.test(text))
+  // The address itself doesn't exist: typo, placeholder, or a deleted cluster
+  if (/querySrv (ENOTFOUND|EBADNAME|ENODATA)|getaddrinfo ENOTFOUND/i.test(text))
+    return "database host not found: the cluster address in MONGO_URL does not exist (typo, or the cluster was deleted)";
+  // The address may be fine, but this server's DNS lookup failed
+  if (/querySrv|EAI_AGAIN|ESERVFAIL|ETIMEOUT/i.test(text))
+    return "DNS lookup for the cluster failed on this server: use Atlas's standard connection string (starts with mongodb://, not mongodb+srv://)";
+  if (/MongoParseError|MongoAPIError|Invalid scheme|Invalid connection string|URI/i.test(text))
     return "MONGO_URL is not a valid MongoDB connection string";
   if (/whitelist|IP address|ServerSelection|timed out|ECONNREFUSED|ECONNRESET/i.test(text))
     return "cannot reach the database: in MongoDB Atlas, allow access from 0.0.0.0/0 under Network Access and make sure the cluster is not paused";
   return "connection failed: see the server logs for details";
+};
+
+// Turn a driver error into a short hint that is safe to show publicly (no username,
+// password or hostname), plus the error code. The full error goes to the server logs.
+const describeError = (error) => {
+  const code = (`${error.message}`.match(/\b(E[A-Z_]{3,})\b/) || [])[1];
+  return code ? `${hint(error)} [${code}]` : hint(error);
 };
 
 // Keep retrying instead of giving up after the first failure. Before, one failed attempt at
