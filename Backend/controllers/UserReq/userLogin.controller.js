@@ -34,7 +34,9 @@ const userLogin = async (req, res) => {
 
     res.status(200).send({ message: "Login successful", "token": token, user: safeUser });
   } catch (error) {
-    res.status(500).send({ message: `Wrong Credentials: ${error.message}` });
+    // Log the real error for debugging; don't show driver internals to the user
+    console.error("Login failed:", error.message);
+    res.status(500).send({ message: "We couldn't sign you in right now. Please try again." });
   }
 };
 

@@ -9,8 +9,51 @@ if (!process.env.MONGO_URL) {
   );
 }
 
-// dbName instead of appending "sephora" to the URL, so URLs with or without a
-// trailing slash, and Atlas URLs ending in ?retryWrites=..., all work.
-const connection = mongoose.connect(process.env.MONGO_URL, { dbName: "sephora" });
+const RETRY_DELAY_MS = 10000;
 
-module.exports = connection;
+// Shared with /health so the cause of a failure is visible without opening the server logs
+const dbState = { lastError: null, attempts: 0 };
+
+// Turn a driver error into a short hint that is safe to show publicly
+// (no username, password or hostname). The full error goes to the server logs.
+const describeError = (error) => {
+  const text = `${error.name} ${error.message}`;
+  if (/bad auth|authentication failed/i.test(text))
+    return "authentication failed: check the username and password in MONGO_URL";
+  if (/ENOTFOUND|querySrv|EAI_AGAIN/i.test(text))
+    return "database host not found: check the cluster address in MONGO_URL";
+  if (/MongoParseError|Invalid scheme|Invalid connection string|URI/i.test(text))
+    return "MONGO_URL is not a valid MongoDB connection string";
+  if (/whitelist|IP address|ServerSelection|timed out|ECONNREFUSED|ECONNRESET/i.test(text))
+    return "cannot reach the database: in MongoDB Atlas, allow access from 0.0.0.0/0 under Network Access and make sure the cluster is not paused";
+  return "connection failed: see the server logs for details";
+};
+
+// Keep retrying instead of giving up after the first failure. Before, one failed attempt at
+// startup (Atlas paused, IP not allowed yet, a network blip) left the server disconnected
+// until the next redeploy. Now it reconnects on its own once the problem is fixed.
+const connectDB = async () => {
+  for (;;) {
+    dbState.attempts += 1;
+    try {
+      // dbName instead of appending "sephora" to the URL, so URLs with or without a
+      // trailing slash, and Atlas URLs ending in ?retryWrites=..., all work.
+      await mongoose.connect(process.env.MONGO_URL, {
+        dbName: "sephora",
+        serverSelectionTimeoutMS: 10000,
+      });
+      dbState.lastError = null;
+      console.log("MongoDB connected.");
+      return;
+    } catch (error) {
+      dbState.lastError = describeError(error);
+      console.error(
+        `MongoDB connection failed (attempt ${dbState.attempts}): ${error.message}\n` +
+          `  -> ${dbState.lastError}. Retrying in ${RETRY_DELAY_MS / 1000}s.`
+      );
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+  }
+};
+
+module.exports = { connectDB, dbState };

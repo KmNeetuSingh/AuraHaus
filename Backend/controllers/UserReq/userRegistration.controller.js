@@ -36,9 +36,11 @@ const userRegistration = async (req, res) => {
       "User": safeUser,
     });
   } catch (error) {
+    // Log the real error for debugging; don't show driver internals to the user
+    console.error("Registration failed:", error.message);
     res
       .status(500)
-      .send({ message: `Wrong Details try again: ${error.message}` });
+      .send({ message: "We couldn't create your account right now. Please try again." });
   }
 };
 
