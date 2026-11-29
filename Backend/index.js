@@ -26,6 +26,9 @@ server.listen(PORT, async () => {
     await connection;
     console.log("Server is Running and DB is Connected.");
   } catch (error) {
-    console.log(error.message);
+    console.error(
+      `MongoDB connection FAILED: ${error.message}\n` +
+        "Every database request will time out until this is fixed. Check MONGO_URL in Backend/.env."
+    );
   }
 });
